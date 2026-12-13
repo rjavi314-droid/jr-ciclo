@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="es"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#141519"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="JR Ciclo"><meta name="robots" content="noindex,nofollow">
+<title>JR Ciclo</title>
+<meta name="description" content="Aplicación personal de ciclismo que analiza salidas grabadas con GPS: mapa de cada salida coloreado por velocidad, comparación con la última vez y con la mejor vez del mismo recorrido exacto, clasificación de todas las veces y segmentos de subida con viento. Interfaz oscura de estilo deportivo, parecida a Strava o Garmin Connect.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#141519;--panel:#1b1d22;--card:#212329;--card2:#272a31;--line:#30333b;--ink:#f2efe8;--mut:#9a9da6;--dim:#6c707a;--gold:#c9ab66;--gold2:#e8d6a6;--up:#9fcaa9;--down:#c9b8a3;--slow:#56606e}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:80px;overscroll-behavior:none;-webkit-text-size-adjust:100%}body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}input,select{user-select:auto;-webkit-user-select:auto}#s-prof{touch-action:none;cursor:crosshair}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{margin:0;font-weight:600;letter-spacing:.01em}
+.num,.k b{font-family:"Barlow Condensed",Barlow,sans-serif;font-variant-numeric:tabular-nums}
+button,select,input{font:inherit;font-size:16px;color:var(--ink);background:var(--card2);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 12px}
+button{cursor:pointer}select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--mut) 50%),linear-gradient(135deg,var(--mut) 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:32px}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+a{color:var(--gold2)}
+.mut{color:var(--mut)}.sm{font-size:13px}.up{color:var(--up)}.down{color:var(--down)}.gold{color:var(--gold)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}th{font-size:12px;font-weight:600;color:var(--mut);text-transform:none}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--card2)}tr.me td{background:rgba(201,171,102,.10)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.top{position:sticky;top:0;padding-top:env(safe-area-inset-top);z-index:20;background:rgba(20,21,25,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.topin{max-width:1180px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.08em;font-size:15px}.brand img{border-radius:9px}
+.brand span{color:var(--gold)}
+.nav{display:flex;gap:4px;margin-left:auto}
+.nav button{background:none;border:0;color:var(--mut);font-weight:600;padding:0 14px;border-radius:999px;display:flex;align-items:center;gap:8px}
+.nav button[aria-current=page]{color:var(--ink);background:var(--card2)}
+.nav svg{width:20px;height:20px}
+.sync{font-size:12px;color:var(--dim)}
+@media(max-width:820px){.nav{position:fixed;left:0;right:0;bottom:0;margin:0;background:rgba(20,21,25,.97);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:30}
+.nav button{flex-direction:column;gap:3px;font-size:11px;padding:4px 2px;border-radius:12px;min-height:52px}.nav button[aria-current=page]{background:none;color:var(--gold)}
+body{padding-bottom:calc(80px + env(safe-area-inset-bottom))}.sync{margin-left:auto}}
+main{max-width:1180px;margin:0 auto;padding:18px 16px 40px}
+.view[hidden]{display:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}
+@media(max-width:900px){.g2{grid-template-columns:minmax(0,1fr)}}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px}
+.k{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}.k b{display:block;font-size:30px;line-height:1.05;font-weight:600}.k span{font-size:12px;color:var(--mut)}
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 16px;margin-bottom:14px}
+.head h1{font-size:clamp(24px,3.4vw,34px);line-height:1.1}
+.eyebrow{font-size:13px;color:var(--gold);font-weight:600;margin-bottom:4px}
+.pick{display:flex;gap:6px;margin-left:auto;align-items:center}.pick select{max-width:min(420px,70vw)}
+.h3{font-size:15px;font-weight:600;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--card2);color:var(--mut)}
+.badge.g{background:rgba(201,171,102,.16);color:var(--gold2)}
+canvas{display:block;width:100%}
+.mapwrap{position:relative;border-radius:14px;overflow:hidden;background:#101114;aspect-ratio:4/3;max-height:560px}
+.mapwrap canvas{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mut);margin-top:8px;flex-wrap:wrap}
+.legend i{display:inline-block;width:90px;height:6px;border-radius:3px;background:linear-gradient(90deg,#56606e,#c9ab66,#fff1c9)}
+.tip{position:absolute;pointer-events:none;background:rgba(20,21,25,.92);border:1px solid var(--line);border-radius:10px;padding:6px 9px;font-size:12px;white-space:nowrap;transform:translate(-50%,-110%)}
+svg.ch{display:block;width:100%;overflow:visible}
+.cmp3{display:grid;grid-template-columns:minmax(0,1.1fr) repeat(3,minmax(0,1fr));gap:0}
+.cmp3 div{padding:9px 6px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.cmp3 .h{font-size:12px;color:var(--mut);font-weight:600}.cmp3 .l{color:var(--mut);font-size:14px}.cmp3 .v{text-align:right}.cmp3 .v b{font-family:"Barlow Condensed",Barlow,system-ui,sans-serif;font-size:21px;font-weight:600}.cmp3 .v small{display:block;font-size:12px}
+.rank{font-family:"Barlow Condensed",Barlow,system-ui,sans-serif;font-weight:700;font-size:44px;line-height:1;color:var(--gold)}
+.list{display:flex;flex-direction:column;max-height:560px;overflow:auto}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 6px;min-height:58px;flex:none}
+.item:hover{background:var(--card2)}.item.on{background:var(--card2);box-shadow:inset 3px 0 var(--gold)}
+.item b{font-weight:600}.item i{font-style:normal;font-size:13px;color:var(--mut);grid-column:1}.item .c{grid-column:2;grid-row:1/span 2;align-self:center;font-family:"Barlow Condensed",Barlow,system-ui,sans-serif;font-size:24px;color:var(--gold)}
+.bars{display:flex;align-items:flex-end;gap:4px;height:120px}.bars div{flex:1;background:var(--slow);border-radius:4px 4px 0 0;position:relative}.bars div.cur{background:var(--gold)}
+.blab{display:flex;gap:4px;font-size:11px;color:var(--dim)}.blab span{flex:1;text-align:center}
+.empty{padding:18px;border:1px dashed var(--line);border-radius:14px;color:var(--mut)}
+.rename{display:flex;gap:8px;align-items:center;margin-top:6px}.rename input{flex:1;min-width:0}
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:16px;width:min(720px,94vw);padding:20px}dialog::backdrop{background:#000a}
+dialog label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}dialog input[type=range]{width:100%;padding:0;border:0;background:none;accent-color:var(--gold)}
+.pri{background:var(--gold);color:#16171b;border-color:var(--gold);font-weight:700}
+</style>
+
+<header class="top"><div class="topin">
+<div class="brand"><img src="logo-jr-ciclo.png" width="34" height="34" alt=""><div>JR <span>CICLO</span></div></div>
+<nav class="nav" aria-label="Secciones">
+<button data-v="salida"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17" r="3.5"/><circle cx="18.5" cy="17" r="3.5"/><path d="M5.5 17l4-8h6l3 8M9.5 9L8 6H6m6.5 3l-2 8h-5"/></svg>Salida</button>
+<button data-v="ruta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>Ranking</button>
+<button data-v="tramos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20l6-10 4 6 3-4 5 8z"/><path d="M14 6l2-2 2 2"/></svg>Tramos</button>
+<button data-v="historial"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>Historial</button>
+</nav>
+<div class="sync" id="sync"></div>
+</div></header>
+
+<div id="gate" hidden style="position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px">
+<form id="gf" style="width:min(340px,100%);text-align:center"><img src="icon-192.png" width="88" height="88" alt="" style="border-radius:22px"><h1 style="font-size:26px;margin:18px 0 6px">JR Ciclo</h1><p class="mut" style="margin:0 0 18px">Introduce tu PIN para ver tus salidas</p>
+<input id="gpin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8" aria-label="PIN" style="width:100%;text-align:center;font-size:26px;letter-spacing:.4em;min-height:56px">
+<button class="pri" style="width:100%;margin-top:12px;min-height:52px">Entrar</button><p id="gerr" class="sm" style="color:var(--down);min-height:20px"></p></form></div>
+<main>
+<p id="loading" class="mut">Cargando tus salidas…</p>
+
+<!-- ============ SALIDA ============ -->
+<section class="view" id="v-salida" hidden>
+<div class="head"><div><div class="eyebrow" id="s-date"></div><h1 id="s-name"></h1></div>
+<div class="pick"><button id="s-prev" aria-label="Salida anterior">‹</button><select id="s-sel" aria-label="Elegir salida"></select><button id="s-next" aria-label="Salida siguiente">›</button></div></div>
+<div class="kpis" id="s-kpis"></div>
+<div class="grid g2" style="margin-top:14px">
+<div class="card"><div class="mapwrap" id="s-mapw"><canvas id="s-map"></canvas><canvas id="s-mapo"></canvas></div>
+<div class="legend"><span>Velocidad</span><i></i><span id="s-leg"></span><span style="margin-left:auto">Fondo: todas tus salidas</span></div>
+<div style="position:relative;margin-top:12px"><svg class="ch" id="s-prof" height="130"></svg><div class="tip" id="s-tip" hidden></div></div></div>
+<div class="card" id="s-cmp"></div>
+</div>
+<div class="card" style="margin-top:14px"><div class="h3">Tramos de esta salida</div><div class="scroll"><table id="s-tr"></table></div></div>
+</section>
+
+<!-- ============ RANKING DE LA RUTA ============ -->
+<section class="view" id="v-ruta" hidden>
+<div class="head"><div><div class="eyebrow">Mismo recorrido exacto</div><h1 id="r-name"></h1></div>
+<div class="pick"><select id="r-sel" aria-label="Elegir ruta"></select></div></div>
+<p class="sm mut" style="margin:-6px 0 12px">Solo cuentan las salidas que coinciden en al menos el 95 % del trazado (a menos de 100 m y en el mismo orden) y con una distancia parecida (±5 %). No se agrupa por el nombre.</p>
+<div class="kpis" id="r-kpis"></div>
+<div class="grid g2" style="margin-top:14px">
+<div class="card"><div class="mapwrap"><canvas id="r-map"></canvas><canvas id="r-mapo"></canvas></div>
+<div class="legend"><span style="color:var(--gold)">━</span> tu mejor vez <span style="color:var(--ink);opacity:.5">━</span> el resto de veces</div>
+<div class="rename"><input id="r-ren" aria-label="Nombre de la ruta" placeholder="Nombre de la ruta"><button id="r-save">Guardar nombre</button></div></div>
+<div class="card"><div class="h3">Evolución · tiempo en movimiento</div><svg class="ch" id="r-evo" height="210"></svg><p class="sm mut" style="margin:6px 0 0">Cada punto es una vez. Dorado: tu mejor tiempo. Con borde: la salida que estás viendo.</p></div>
+</div>
+<div class="card" style="margin-top:14px"><div class="h3">Clasificación</div><div class="scroll"><table id="r-tab"></table></div></div>
+<div class="grid g2" style="margin-top:14px">
+<div class="card"><div class="h3">Comparar dos días</div><div class="pick" style="margin:0 0 10px"><select id="r-a" aria-label="Día A"></select><span class="mut">vs</span><select id="r-b" aria-label="Día B"></select></div><svg class="ch" id="r-gap" height="200"></svg><p class="sm mut" id="r-gapt"></p></div>
+<div class="card"><div class="h3">Tramos dentro de la ruta</div><div class="scroll"><table id="r-split"></table></div></div>
+</div>
+</section>
+
+<!-- ============ TRAMOS ============ -->
+<section class="view" id="v-tramos" hidden>
+<div class="grid g2">
+<div><div class="head" style="margin-bottom:10px"><div><div class="eyebrow">Subidas que repites</div><h1 id="t-name"></h1></div></div>
+<p class="mut sm" id="t-info" style="margin:-6px 0 12px"></p>
+<div class="card"><div class="mapwrap" style="aspect-ratio:16/10"><canvas id="t-map"></canvas><canvas id="t-mapo"></canvas></div><svg class="ch" id="t-prof" height="120" style="margin-top:10px"></svg>
+<div class="rename"><input id="t-ren" aria-label="Nombre del tramo"><button id="t-save">Guardar nombre</button><button id="t-del" hidden>Borrar</button></div></div></div>
+<div class="card"><div style="display:flex;gap:8px;margin-bottom:10px"><input id="t-q" placeholder="Buscar tramo" aria-label="Buscar tramo" style="flex:1"><select id="t-min" aria-label="Intentos mínimos"><option value="1">Todos</option><option value="2" selected>2+</option><option value="10">10+</option><option value="50">50+</option></select></div>
+<div class="list" id="t-list"></div><button id="t-new" style="width:100%;margin-top:10px">+ Crear tramo</button></div>
+</div>
+<div class="grid g2" style="margin-top:14px">
+<div class="card"><div class="h3">Clasificación del tramo</div><div class="scroll"><table id="t-tab"></table></div><button id="t-more" style="margin-top:10px" hidden></button></div>
+<div class="grid"><div class="card"><div class="h3">Evolución</div><svg class="ch" id="t-evo" height="190"></svg></div>
+<div class="card"><div class="h3">Comparar dos intentos</div><div class="pick" style="margin:0 0 10px"><select id="t-a" aria-label="Intento A"></select><span class="mut">vs</span><select id="t-b" aria-label="Intento B"></select></div><svg class="ch" id="t-gap" height="180"></svg><p class="sm mut" id="t-gapt"></p></div></div>
+</div>
+<p class="sm mut" style="margin-top:14px">Viento: modelo ERA5 de Open-Meteo sobre cada tramo a la hora en que pasaste (las estaciones horarias de AEMET más cercanas están a 20–40 km). Pasa el dedo o el ratón por el viento para ver el detalle y la lectura de la estación.</p>
+</section>
+
+<!-- ============ HISTORIAL ============ -->
+<section class="view" id="v-historial" hidden>
+<div class="head"><div><div class="eyebrow">Todas tus salidas</div><h1>Historial</h1></div></div>
+<div class="kpis" id="h-kpis"></div>
+<div class="card" style="margin-top:14px"><div class="h3">Kilómetros por mes · últimos 12 meses</div><div class="bars" id="h-bars"></div><div class="blab" id="h-blab"></div></div>
+<div class="card" style="margin-top:14px"><div style="display:flex;gap:8px;margin-bottom:8px"><input id="h-q" placeholder="Buscar por nombre o fecha" aria-label="Buscar salida" style="flex:1"></div>
+<div class="scroll"><table id="h-tab"></table></div><button id="h-more" style="margin-top:10px">Ver más</button></div>
+<p style="margin-top:18px"><button id="h-lock">Bloquear la app en este móvil</button></p>
+</section>
+</main>
+
+<dialog id="dlg"><h2 style="font-size:22px">Crear tramo</h2>
+<label for="d-r">Salida de la que lo sacas</label><select id="d-r" style="width:100%"></select>
+<svg class="ch" id="d-prof" height="130" style="margin-top:12px"></svg>
+<label for="d0">Inicio: <b id="d0v"></b></label><input type="range" id="d0" step="0.1">
+<label for="d1">Final: <b id="d1v"></b></label><input type="range" id="d1" step="0.1">
+<label for="dn">Nombre</label><input id="dn" style="width:100%" placeholder="Ej.: Subida a Busot">
+<p class="sm mut" id="dmsg"></p>
+<div style="display:flex;gap:10px;justify-content:end"><button id="dc">Cancelar</button><button class="pri" id="ds">Guardar y buscar intentos</button></div>
+</dialog>
+
+<script>
+{
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const R=6371000,rad=Math.PI/180,DIRS=['N','NE','E','SE','S','SO','O','NO'];
+const fmtT=s=>{s=Math.round(Math.abs(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')};
+const pd=s=>new Date(s.replace(' ','T'));
+const fmtD=s=>pd(s).toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'});
+const fmtDL=s=>pd(s).toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+const num=(x,d=1)=>Number(x).toLocaleString('es-ES',{maximumFractionDigits:d,minimumFractionDigits:0});
+const hav=(a,o,b,p)=>{const h=Math.sin((b-a)*rad/2)**2+Math.cos(a*rad)*Math.cos(b*rad)*Math.sin((p-o)*rad/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
+const brg=(a,o,b,p)=>{a*=rad;b*=rad;const y=Math.sin((p-o)*rad)*Math.cos(b),x=Math.cos(a)*Math.sin(b)-Math.sin(a)*Math.cos(b)*Math.cos((p-o)*rad);return(Math.atan2(y,x)/rad+360)%360};
+const ord=n=>n+'.º';
+const diffS=(a,b)=>{const d=a-b;return d===0?'<span class="mut">igual</span>':d<0?`<span class="up">−${fmtT(-d)}</span>`:`<span class="down">+${fmtT(d)}</span>`};
+let D,rides={},segs=[],names={},custom={},db=null;
+let cur={ride:null,route:null,seg:null},showAll=false,hLim=40;
+const store={get(k){try{return JSON.parse(localStorage.getItem('bici_'+k)||'{}')}catch(e){return{}}},set(k,v){try{localStorage.setItem('bici_'+k,JSON.stringify(v))}catch(e){}}};
+function save(kind,id,val){if(kind==='names'){val==null?delete names[id]:names[id]=val;store.set('names',names)}else{val==null?delete custom[id]:custom[id]=val;store.set('custom',custom)}
+  if(db){const ref=db.doc(kind+'/'+id);(val==null?ref.delete():ref.set(kind==='names'?{name:val}:val)).catch(()=>{})}}
+
+/* ---------- carga ---------- */
+const KEYS='jrciclo_k';
+async function deriveKey(pin,salt){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:210000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},true,['decrypt'])}
+async function openData(buf,key){const u=new Uint8Array(buf),iv=u.slice(20,32),ct=u.slice(32);const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv},key,ct);
+  const txt=await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream('gzip'))).text();return JSON.parse(txt)}
+async function fetchBuf(){const r=await fetch('data.bin?v='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('datos '+r.status);const rd=r.body.getReader();const ch=[];let got=0;
+  for(;;){const{done,value}=await rd.read();if(done)break;ch.push(value);got+=value.length;const l=$('#loading');if(l)l.textContent=`Cargando tus salidas… ${num(got/1048576,1)} MB`}
+  return await new Blob(ch).arrayBuffer()}
+async function load(){
+  const buf=await fetchBuf();const salt=new Uint8Array(buf).slice(4,20);
+  let raw=null;try{raw=localStorage.getItem(KEYS)}catch(e){}
+  if(raw){try{const key=await crypto.subtle.importKey('raw',Uint8Array.from(atob(raw),c=>c.charCodeAt(0)),'AES-GCM',true,['decrypt']);D=await openData(buf,key)}catch(e){D=null}}
+  if(!D){D=await new Promise(res=>{$('#gate').hidden=false;setTimeout(()=>$('#gpin').focus(),100);$('#gf').onsubmit=async ev=>{ev.preventDefault();$('#gerr').textContent='Comprobando…';
+    try{const key=await deriveKey($('#gpin').value.trim(),salt);const d=await openData(buf,key);const ex=new Uint8Array(await crypto.subtle.exportKey('raw',key));try{localStorage.setItem(KEYS,btoa(String.fromCharCode(...ex)))}catch(e){}$('#gate').hidden=true;res(d)}
+    catch(e){$('#gerr').textContent='PIN incorrecto';$('#gpin').value=''}}})}
+  const und=s=>{let v=0;return s.split(',').map(x=>v+=+x)};
+  D.rides.forEach(x=>{const[a,b,c,t,mt]=x.z.split('|').map(und);x.trk=a.map((_,i)=>[a[i]/1e5,b[i]/1e5,c[i],i*D.step/1000,t[i],mt[i]]);delete x.z;rides[x.id]=x});
+  D.routeById=Object.fromEntries(D.routes.map(r=>[r.id,r]));
+  names=store.get('names');custom=store.get('custom');
+  $('#loading').remove();$('#sync').textContent=D.updated?'Actualizado '+fmtD(D.updated)+' · '+D.updated.slice(11):'';
+  buildSegs();initUI();route();
+  try{const c=await window.claude?.use?.('db');if(c){db=c;const[n,cu]=await Promise.all([db.collection('names').get(),db.collection('custom').get()]);
+    n.docs.forEach(d=>names[d.id]=d.data().name);cu.docs.forEach(d=>custom[d.id]=d.data());buildSegs();route()}}catch(e){}
+}
+const rName=r=>names[r.id]||r.name;
+const routeOf=ride=>D.routeById[ride.route];
+
+/* ---------- tramos (auto + propios) ---------- */
+function matchSeg(S,E,L){const at=[];
+  for(const r of D.rides){const t=r.trk,n=t.length;let i=0;
+    while(i<n){if(hav(t[i][0],t[i][1],S[0],S[1])<70){let j=i;while(j+1<n&&hav(t[j+1][0],t[j+1][1],S[0],S[1])<=hav(t[j][0],t[j][1],S[0],S[1]))j++;
+      let bk=-1,bd=1e9;for(let k=j+1;k<n&&(t[k][3]-t[j][3])*1000<1.4*L;k++){const de=hav(t[k][0],t[k][1],E[0],E[1]);if(de<bd){bd=de;bk=k}}
+      const Lr=bk>0?(t[bk][3]-t[j][3])*1000:0;if(bd<70&&Lr>.85*L&&Lr<1.2*L){at.push(mkAtt(r,j,bk));i=bk+1;continue}i=j+1}else i++}}
+  return at.sort((a,b)=>a.t-b.t)}
+function mkAtt(r,j,k){const t=r.trk,dt=t[k][4]-t[j][4],L=(t[k][3]-t[j][3])*1000,g=t[k][2]-t[j][2],bear=[];
+  for(let i=j;i<k;i+=2)bear.push(Math.round(brg(t[i][0],t[i][1],t[Math.min(i+2,k)][0],t[Math.min(i+2,k)][1])));
+  return{ride:r.id,i0:j,i1:k,off:t[j][4],t:dt,kmh:Math.round(L/dt*36)/10,vam:Math.round(Math.max(g,0)/dt*3600),hr:null,bear,w:null}}
+function buildSegs(){segs=D.segments.map(s=>({...s,kind:'auto',name:names[s.id]||s.name}));
+  for(const[id,c]of Object.entries(custom)){const att=matchSeg(c.S,c.E,c.L);if(att.length)segs.unshift({id,kind:'custom',name:names[id]||c.name,L:c.L,gain:c.gain,grade:Math.round(c.gain/c.L*1000)/10,S:c.S,E:c.E,ele:c.ele,prof:c.prof,att})}}
+const attPts=a=>rides[a.ride].trk.slice(a.i0,a.i1+1);
+
+/* ---------- viento ---------- */
+const headOf=a=>!a||!a.w?null:a.w.head!=null?a.w.head:(a.bear&&a.bear.length?a.bear.reduce((s,b)=>s+Math.cos((a.w.wd-b)*rad),0)/a.bear.length*a.w.ws:0);
+const headLab=c=>c==null?'–':c>1.5?`${num(c,0)} km/h de cara`:c<-1.5?`${num(-c,0)} km/h a favor`:'sin efecto';
+function windTxt(w,a,route){if(!w)return'<span class="mut">–</span>';const c=a?headOf(a):w.head;
+  const tip=[w.src,w.wg?`rachas ${num(w.wg,0)} km/h`:'',w.st?`${w.st.n} (a ${w.st.d} km): ${w.st.ws} km/h del ${DIRS[Math.round(w.st.wd/45)%8]}`:''].filter(Boolean).join(' · ');
+  return`<span title="${esc(tip)}"><svg width="13" height="13" viewBox="0 0 16 16" style="vertical-align:-2px"><path d="M8 1L12 13L8 10L4 13Z" fill="var(--gold)" transform="rotate(${(w.wd+180)%360} 8 8)"/></svg> ${num(w.ws,0)} km/h ${DIRS[Math.round(w.wd/45)%8]}${c!=null?` · <span class="${c>1.5?'down':c<-1.5?'up':'mut'}">${route?'media ':''}${headLab(c)}</span>`:''}</span>`}
+
+/* ---------- mapa (canvas) ---------- */
+function makeProj(cv,pts,pad=28){const W=cv.clientWidth,H=cv.clientHeight;let a=90,b=-90,c=180,d=-180;for(const p of pts){a=Math.min(a,p[0]);b=Math.max(b,p[0]);c=Math.min(c,p[1]);d=Math.max(d,p[1])}
+  const k=Math.cos((a+b)/2*rad),s=Math.min((W-2*pad)/(((d-c)*k)||1e-6),(H-2*pad)/((b-a)||1e-6)),ox=(W-(d-c)*k*s)/2,oy=(H-(b-a)*s)/2;
+  return{W,H,f:p=>[ox+(p[1]-c)*k*s,oy+(b-p[0])*s]}}
+function ctxOf(cv){const dpr=Math.min(2,devicePixelRatio||1);cv.width=cv.clientWidth*dpr;cv.height=cv.clientHeight*dpr;const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.lineCap='round';x.lineJoin='round';return x}
+function heat(x,P){x.fillStyle='#101114';x.fillRect(0,0,P.W,P.H);x.strokeStyle='rgba(118,130,150,.07)';x.lineWidth=1.6;
+  for(const r of D.rides){x.beginPath();let on=false;for(let i=0;i<r.trk.length;i+=2){const[u,v]=P.f(r.trk[i]);if(u<-50||v<-50||u>P.W+50||v>P.H+50){on=false;continue}on?x.lineTo(u,v):x.moveTo(u,v);on=true}x.stroke()}
+}
+function line(x,P,pts,col,w,casing){if(casing){x.strokeStyle='rgba(0,0,0,.65)';x.lineWidth=w+3;x.beginPath();pts.forEach((p,i)=>{const[u,v]=P.f(p);i?x.lineTo(u,v):x.moveTo(u,v)});x.stroke()}
+  x.strokeStyle=col;x.lineWidth=w;x.beginPath();pts.forEach((p,i)=>{const[u,v]=P.f(p);i?x.lineTo(u,v):x.moveTo(u,v)});x.stroke()}
+function dot(x,P,p,fill,stroke,r=6){const[u,v]=P.f(p);x.beginPath();x.arc(u,v,r,0,7);x.fillStyle=fill;x.fill();if(stroke){x.lineWidth=3;x.strokeStyle=stroke;x.stroke()}}
+const C0=[86,96,110],C1=[201,171,102],C2=[255,241,201];
+const mix=(a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*t));
+const speedCol=t=>{t=Math.max(0,Math.min(1,t));const c=t<.5?mix(C0,C1,t*2):mix(C1,C2,(t-.5)*2);return`rgb(${c})`};
+function speeds(trk){const v=trk.map((p,i)=>{const a=trk[Math.max(0,i-2)],b=trk[Math.min(trk.length-1,i+2)];const dt=b[5]-a[5];return dt>0?(b[3]-a[3])/dt*3600:0});return v}
+function pct(arr,q){const s=[...arr].filter(x=>x>0).sort((a,b)=>a-b);return s[Math.floor(q*(s.length-1))]||0}
+
+/* ---------- gráficos SVG ---------- */
+function areaProfile(svg,pts,opt={}){const W=svg.clientWidth,H=+svg.getAttribute('height'),pl=34,pb=18;const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
+  const x0=xs[0],x1=xs.at(-1),y0=Math.min(...ys),y1=Math.max(...ys),yr=Math.max(20,y1-y0);const X=v=>pl+(v-x0)/((x1-x0)||1)*(W-pl-4),Y=v=>6+(1-(v-y0)/yr)*(H-pb-10);
+  const p='M'+pts.map(q=>X(q[0]).toFixed(1)+','+Y(q[1]).toFixed(1)).join('L');let bands='';
+  (opt.bands||[]).forEach(b=>{bands+=`<rect x="${X(b[0]).toFixed(1)}" y="0" width="${Math.max(2,X(b[1])-X(b[0])).toFixed(1)}" height="${H-pb}" fill="var(--gold)" opacity=".12"/>`});
+  if(opt.hl)bands+=`<rect x="${X(opt.hl[0])}" y="0" width="${Math.max(2,X(opt.hl[1])-X(opt.hl[0]))}" height="${H-pb}" fill="var(--gold)" opacity=".18"/>`;
+  svg.innerHTML=`<defs><linearGradient id="gp${svg.id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9ab66" stop-opacity=".45"/><stop offset="1" stop-color="#c9ab66" stop-opacity=".02"/></linearGradient></defs>`+bands
+   +`<path d="${p}L${X(x1)},${H-pb}L${X(x0)},${H-pb}Z" fill="url(#gp${svg.id})"/><path d="${p}" fill="none" stroke="var(--gold)" stroke-width="1.8"/>`
+   +`<text x="0" y="${Y(y1)+4}" font-size="11" fill="var(--dim)">${Math.round(y1)} m</text><text x="0" y="${Y(y0)}" font-size="11" fill="var(--dim)">${Math.round(y0)} m</text>`
+   +`<text x="${pl}" y="${H-3}" font-size="11" fill="var(--dim)">${num(x0,1)} km</text><text x="${W-4}" y="${H-3}" font-size="11" fill="var(--dim)" text-anchor="end">${num(x1,1)} km</text><line id="cur${svg.id}" y1="0" y2="${H-pb}" stroke="var(--ink)" stroke-width="1" opacity="0"/>`;
+  return{X,Y,x0,x1,pl,W}}
+function evoChart(svg,items){const W=svg.clientWidth,H=+svg.getAttribute('height'),pl=50,pb=22;if(!items.length){svg.innerHTML='';return}
+  const pts=items.map(x=>[pd(x.date).getTime(),x.t,x]);const tx=pts.map(q=>q[0]),ts=pts.map(q=>q[1]);
+  const x0=Math.min(...tx),x1=Math.max(...tx),y0=Math.min(...ts),y1=Math.min(Math.max(...ts),y0*1.8);
+  const X=v=>pl+(x1>x0?(v-x0)/(x1-x0):.5)*(W-pl-10),Y=v=>8+(Math.min(v,y1)-y0)/((y1-y0)||1)*(H-pb-16);
+  const yrs=[];for(let y=new Date(x0).getFullYear()+1;y<=new Date(x1).getFullYear();y++)yrs.push(y);
+  const best=Math.min(...ts);
+  svg.innerHTML=yrs.map(y=>{const x=X(new Date(y,0,1).getTime());return`<line x1="${x}" x2="${x}" y1="4" y2="${H-pb}" stroke="var(--line)"/><text x="${x+4}" y="${H-5}" font-size="11" fill="var(--dim)">${y}</text>`}).join('')
+   +`<text x="0" y="${Y(y0)+4}" font-size="11" fill="var(--dim)">${fmtT(y0)}</text><text x="0" y="${Y(y1)+4}" font-size="11" fill="var(--dim)">${fmtT(y1)}</text>`
+   +pts.map(q=>{const b=q[1]===best,m=q[2].mark;return`<circle cx="${X(q[0]).toFixed(1)}" cy="${Y(q[1]).toFixed(1)}" r="${b||m?6:4}" fill="${b?'var(--gold)':'var(--slow)'}" ${m?'stroke="var(--ink)" stroke-width="2.5"':''}><title>${esc(fmtD(q[2].date))}: ${fmtT(q[1])}</title></circle>`}).join('')}
+function series(a,isRoute){const t=rides[a.ride].trk;if(isRoute){const f=a.t/(t.at(-1)[5]||1);return t.map(q=>[q[3],q[5]*f])}const p=attPts(a),d0=p[0][3],t0=p[0][4];return p.map(q=>[q[3]-d0,q[4]-t0])}
+function at(se,d){for(let i=1;i<se.length;i++)if(se[i][0]>=d){const a=se[i-1],b=se[i];return a[1]+(b[1]-a[1])*((d-a[0])/((b[0]-a[0])||1))}return se.at(-1)[1]}
+function gapChart(svg,base,others){/* others:[{se,col,lab}] ; y = otro - base (positivo = base va por delante) */
+  const W=svg.clientWidth,H=+svg.getAttribute('height'),pl=46,pb=20;let L=base.at(-1)[0];others.forEach(o=>L=Math.min(L,o.se.at(-1)[0]));
+  const lines=others.map(o=>{const p=[];for(let i=0;i<=120;i++){const d=L*i/120;p.push([d,at(o.se,d)-at(base,d)])}return{...o,p}});
+  const m=Math.max(30,...lines.flatMap(l=>l.p.map(q=>Math.abs(q[1]))));const X=d=>pl+d/L*(W-pl-8),Y=v=>(H-pb)/2-v/m*((H-pb)/2-8);
+  svg.innerHTML=`<line x1="${pl}" x2="${W-8}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--line)"/><text x="0" y="12" font-size="11" fill="var(--dim)">+${fmtT(m)}</text><text x="0" y="${H-pb}" font-size="11" fill="var(--dim)">−${fmtT(m)}</text>`
+   +`<text x="${pl+4}" y="14" font-size="11" fill="var(--up)">vas por delante</text><text x="${pl+4}" y="${H-pb-4}" font-size="11" fill="var(--down)">vas por detrás</text>`
+   +`<text x="${W-8}" y="${H-4}" font-size="11" fill="var(--dim)" text-anchor="end">${num(L,1)} km</text>`
+   +lines.map(l=>`<path d="M${l.p.map(q=>X(q[0]).toFixed(1)+','+Y(q[1]).toFixed(1)).join('L')}" fill="none" stroke="${l.col}" stroke-width="2.2"/>`).join('');
+  return lines.map(l=>({lab:l.lab,end:l.p.at(-1)[1]}))}
+
+/* ---------- SALIDA ---------- */
+let sP=null,sSp=null,sRide=null;
+function showSalida(id){const r=rides[id]||D.rides[0];cur.ride=r.id;sRide=r;
+  $('#s-sel').value=r.id;$('#s-date').textContent=fmtDL(r.start).replace(/^./,c=>c.toUpperCase())+' · '+r.start.slice(11,16);$('#s-name').textContent=r.name;
+  const kmh=r.km/r.mov*3600;
+  $('#s-kpis').innerHTML=[[num(r.km,1),'km'],[fmtT(r.mov),'en movimiento'],[num(r.gain,0)+' m','desnivel +'],[num(kmh,1),'km/h de media'],[r.hr??'–','pulso medio'],[r.w?`${num(r.w.ws,0)} <small style="font-size:16px">km/h ${DIRS[Math.round(r.w.wd/45)%8]}</small>`:'–','viento medio'+(r.w&&r.w.temp!=null?` · ${r.w.temp} ºC`:'')]]
+    .map(([v,l])=>`<div class="k"><b>${v}</b><span>${esc(l)}</span></div>`).join('');
+  drawSalidaMap();salidaProfile();salidaCmp();salidaTramos()}
+function drawSalidaMap(){const r=sRide,cv=$('#s-map'),x=ctxOf(cv);sP=makeProj(cv,r.trk);heat(x,sP);
+  sSp=speeds(r.trk);const lo=pct(sSp,.1),hi=pct(sSp,.9);$('#s-leg').textContent=`${num(lo,0)}–${num(hi,0)} km/h`;
+  x.strokeStyle='rgba(0,0,0,.7)';x.lineWidth=7;x.beginPath();r.trk.forEach((p,i)=>{const[u,v]=sP.f(p);i?x.lineTo(u,v):x.moveTo(u,v)});x.stroke();
+  x.lineWidth=4;for(let i=1;i<r.trk.length;i++){const[a,b]=sP.f(r.trk[i-1]),[c,d]=sP.f(r.trk[i]);x.strokeStyle=speedCol((sSp[i]-lo)/((hi-lo)||1));x.beginPath();x.moveTo(a,b);x.lineTo(c,d);x.stroke()}
+  for(let k=10;k<r.km;k+=10){const i=Math.round(k*1000/D.step);if(!r.trk[i])break;const[u,v]=sP.f(r.trk[i]);x.fillStyle='#16171b';x.beginPath();x.arc(u,v,9,0,7);x.fill();x.fillStyle='#e8d6a6';x.font='600 10px Barlow';x.textAlign='center';x.fillText(k,u,v+3.5)}
+  dot(x,sP,r.trk[0],'#16171b','#f2efe8',7);dot(x,sP,r.trk.at(-1),'#c9ab66','#16171b',7);ctxOf($('#s-mapo'))}
+let sPr=null;
+function salidaProfile(){const r=sRide,pts=r.trk.filter((_,i)=>i%2==0).map(p=>[p[3],p[2]]);
+  const bands=segsOfRide(r).map(o=>[r.trk[o.a.i0][3],r.trk[Math.min(o.a.i1,r.trk.length-1)][3]]);sPr=areaProfile($('#s-prof'),pts,{bands})}
+function segsOfRide(r){const out=[];segs.forEach(s=>s.att.forEach((a,i)=>{if(a.ride===r.id)out.push({s,a,rank:i+1})}));return out.sort((p,q)=>p.a.off-q.a.off)}
+function hoverAt(km){const r=sRide;const i=Math.max(0,Math.min(r.trk.length-1,Math.round(km*1000/D.step)));const p=r.trk[i];
+  const o=ctxOf($('#s-mapo'));const[u,v]=sP.f(p);o.beginPath();o.arc(u,v,8,0,7);o.fillStyle='#f2efe8';o.fill();o.lineWidth=3;o.strokeStyle='#16171b';o.stroke();
+  const l=$('#curs-prof');if(l){l.setAttribute('x1',sPr.X(p[3]));l.setAttribute('x2',sPr.X(p[3]));l.setAttribute('opacity',.7)}
+  const t=$('#s-tip');t.hidden=false;t.style.left=sPr.X(p[3])+'px';t.style.top='10px';t.innerHTML=`<b>${num(p[3],1)} km</b> · ${p[2]} m · ${num(sSp[i],0)} km/h · ${fmtT(p[5])}`}
+function salidaCmp(){const r=sRide,rt=routeOf(r),el=$('#s-cmp');
+  if(!rt||rt.att.length<2){el.innerHTML=`<div class="h3">Comparación</div><div class="empty">Es la primera vez que haces este recorrido exacto. Cuando lo repitas (mismo trazado y distancia parecida), aquí verás la comparación con la última vez y con tu mejor día.</div>`;return}
+  const me=rt.att.find(a=>a.ride===r.id),rank=rt.att.indexOf(me)+1;
+  const prev=rt.att.filter(a=>rides[a.ride].start<r.start).sort((a,b)=>rides[b.ride].start.localeCompare(rides[a.ride].start))[0];
+  const best=rt.att[0].ride===r.id?rt.att[1]:rt.att[0];const isBest=rank===1;
+  const col=(a)=>a?{t:a.t,kmh:a.kmh,hr:rides[a.ride].hr,w:a.w,date:rides[a.ride].start}:null;const A=col(me),P=col(prev),B=col(best);
+  const cell=(o,k,fmt,lowBetter=true)=>{if(!o)return'<div class="v mut">–</div>';const v=o[k];if(v==null)return'<div class="v mut">–</div>';
+    let dd='';if(o!==A&&A[k]!=null){const d=A[k]-v;const good=lowBetter?d<0:d>0;dd=d===0?'':`<small class="${good?'up':'down'}">hoy ${d>0?'+':'−'}${k==='t'?fmtT(Math.abs(d)):num(Math.abs(d),1)}</small>`}
+    return`<div class="v"><b>${fmt(v)}</b>${dd}</div>`};
+  el.innerHTML=`<div style="display:flex;gap:14px;align-items:center;margin-bottom:12px"><div class="rank">${ord(rank)}</div><div><div class="mut sm">de ${rt.att.length} veces en el mismo recorrido</div><div style="font-weight:600">${esc(rName(rt))} · ${num(rt.km,1)} km</div>${isBest?'<span class="badge g">Mejor marca</span>':''}</div><button style="margin-left:auto" id="s-goR">Ranking</button></div>
+   <div class="cmp3"><div class="h"></div><div class="h v">Hoy</div><div class="h v">Última vez<br><span style="font-weight:400">${P?esc(fmtD(P.date)):'–'}</span></div><div class="h v">${isBest?'2.ª mejor':'Tu mejor'}<br><span style="font-weight:400">${esc(fmtD(B.date))}</span></div>
+   <div class="l">Tiempo en movimiento</div>${cell(A,'t',fmtT)}${cell(P,'t',fmtT)}${cell(B,'t',fmtT)}
+   <div class="l">Velocidad media</div>${cell(A,'kmh',v=>num(v,1))}${cell(P,'kmh',v=>num(v,1),false)}${cell(B,'kmh',v=>num(v,1),false)}
+   <div class="l">Pulso medio</div>${cell(A,'hr',v=>v)}${cell(P,'hr',v=>v)}${cell(B,'hr',v=>v)}
+   <div class="l">Viento medio</div><div class="v sm">${A.w?num(A.w.ws,0)+' km/h':'–'}</div><div class="v sm">${P&&P.w?num(P.w.ws,0)+' km/h':'–'}</div><div class="v sm">${B.w?num(B.w.ws,0)+' km/h':'–'}</div></div>
+   <div class="h3" style="margin-top:16px">Ventaja a lo largo del recorrido</div><svg class="ch" id="s-gap" height="170"></svg>
+   <div class="legend">${P?'<span style="color:var(--ink)">━</span> vs última vez':''} <span style="color:var(--gold)">━</span> vs ${isBest?'2.ª mejor':'tu mejor'}</div><p class="sm mut" id="s-gapt" style="margin:6px 0 0"></p>`;
+  const base=series(me,true),others=[];if(P)others.push({se:series(prev,true),col:'#f2efe8',lab:'la última vez'});others.push({se:series(best,true),col:'#c9ab66',lab:isBest?'tu 2.ª mejor':'tu mejor día'});
+  const res=gapChart($('#s-gap'),base,others);$('#s-gapt').textContent='Por encima de la línea vas por delante. '+res.map(o=>`Al final, ${o.end>=0?'sacas':'pierdes'} ${fmtT(o.end)} respecto a ${o.lab}.`).join(' ');
+  $('#s-goR').onclick=()=>{cur.route=rt.id;go('ruta')}}
+function salidaTramos(){const r=sRide,list=segsOfRide(r),t=$('#s-tr');
+  if(!list.length){t.innerHTML='<tbody><tr><td class="mut">En esta salida no hay subidas que repitas.</td></tr></tbody>';return}
+  t.innerHTML=`<thead><tr><th>Tramo</th><th class="n">Tiempo</th><th class="n">Puesto</th><th class="n">vs tu mejor</th><th class="n">vs la vez anterior</th><th>Viento</th></tr></thead><tbody>`+list.map(({s,a,rank})=>{
+    const prev=s.att.filter(x=>rides[x.ride].start<r.start).sort((p,q)=>rides[q.ride].start.localeCompare(rides[p.ride].start))[0];
+    return`<tr class="click" data-seg="${esc(s.id)}"><td><b>${esc(s.name)}</b><br><span class="sm mut">${num(s.L/1000,1)} km · ${s.gain} m · ${num(s.grade)} %</span></td><td class="n"><b class="num" style="font-size:19px">${fmtT(a.t)}</b></td><td class="n">${rank<=3?`<span class="badge g">${ord(rank)}</span>`:ord(rank)} <span class="mut sm">de ${s.att.length}</span></td><td class="n">${rank===1?'<span class="gold">récord</span>':diffS(a.t,s.att[0].t)}</td><td class="n">${prev?diffS(a.t,prev.t):'–'}</td><td>${windTxt(a.w,a)}</td></tr>`}).join('')+'</tbody>';}
+
+/* ---------- RANKING DE RUTA ---------- */
+function showRuta(id){const reps=D.routes.filter(r=>r.att.length>1);let rt=D.routeById[id];if(!rt||rt.att.length<2){const sr=sRide&&routeOf(sRide);rt=sr&&sr.att.length>1?sr:reps[0]}cur.route=rt.id;
+  $('#r-sel').innerHTML=reps.map(r=>`<option value="${esc(r.id)}">${esc(rName(r))} · ${num(r.km,1)} km · ${r.att.length} veces</option>`).join('');$('#r-sel').value=rt.id;
+  $('#r-name').textContent=rName(rt);$('#r-ren').value=rName(rt);
+  const ts=rt.att.map(a=>a.t),avg=ts.reduce((a,b)=>a+b,0)/ts.length,last=rt.att.map(a=>rides[a.ride]).sort((a,b)=>b.start.localeCompare(a.start))[0];
+  $('#r-kpis').innerHTML=[[rt.att.length,'veces'],[num(rt.km,1),'km'],[num(rt.gain,0)+' m','desnivel +'],[fmtT(ts[0]),'mejor tiempo'],[fmtT(avg),'tiempo medio'],[pd(last.start).toLocaleDateString('es-ES',{day:'numeric',month:'short'})+` <small style="font-size:15px;color:var(--mut)">${last.start.slice(0,4)}</small>`,'última vez']].map(([v,l])=>`<div class="k"><b>${v}</b><span>${l}</span></div>`).join('');
+  const cv=$('#r-map'),x=ctxOf(cv),P=makeProj(cv,rides[rt.att[0].ride].trk);heat(x,P);
+  rt.att.slice(1).forEach(a=>line(x,P,rides[a.ride].trk,'rgba(242,239,232,.28)',1.6));line(x,P,rides[rt.att[0].ride].trk,'#c9ab66',4,true);
+  dot(x,P,rides[rt.att[0].ride].trk[0],'#16171b','#f2efe8',7);ctxOf($('#r-mapo'));
+  const sel=sRide&&sRide.route===rt.id?sRide.id:null;
+  evoChart($('#r-evo'),rt.att.map(a=>({date:rides[a.ride].start,t:a.t,mark:a.ride===sel})));
+  const best=ts[0];
+  $('#r-tab').innerHTML=`<thead><tr><th>#</th><th>Fecha</th><th>Nombre</th><th class="n">En movimiento</th><th class="n">Total</th><th class="n">km/h</th><th class="n">Pulso</th><th>Viento</th></tr></thead><tbody>`+rt.att.map((a,i)=>{const rr=rides[a.ride];
+    return`<tr class="click${a.ride===sel?' me':''}" data-ride="${esc(a.ride)}"><td>${i<3?`<span class="badge g">${i+1}</span>`:i+1}</td><td>${esc(fmtD(rr.start))}</td><td class="mut">${esc(rr.name)}</td><td class="n"><b class="num" style="font-size:18px">${fmtT(a.t)}</b>${i?` <span class="sm down">+${fmtT(a.t-best)}</span>`:''}</td><td class="n mut">${fmtT(a.tot)}</td><td class="n">${num(a.kmh,1)}</td><td class="n">${rr.hr??'–'}</td><td>${windTxt(a.w,null,true)}</td></tr>`}).join('')+'</tbody>';
+  const opts=rt.att.map((a,i)=>`<option value="${i}">${esc(fmtD(rides[a.ride].start))} · ${fmtT(a.t)}</option>`).join('');$('#r-a').innerHTML=opts;$('#r-b').innerHTML=opts;
+  const si=sel?rt.att.findIndex(a=>a.ride===sel):1;$('#r-a').value=Math.max(0,si);$('#r-b').value=si===0?1:0;rGap();
+  /* tramos dentro de la ruta */
+  const cnt={},off={};rt.att.forEach(a=>new Set(a.segs.map(s=>s[0])).forEach(id=>cnt[id]=(cnt[id]||0)+1));rt.att.forEach(a=>a.segs.forEach(s=>off[s[0]]=(off[s[0]]||0)+s[2]));
+  const cols=Object.keys(cnt).filter(id=>cnt[id]>=Math.max(2,rt.att.length/2)&&segs.find(s=>s.id===id)).sort((p,q)=>off[p]/cnt[p]-off[q]/cnt[q]);
+  if(!cols.length){$('#r-split').innerHTML='<tbody><tr><td class="mut">Esta ruta no tiene subidas que se repitan en la mayoría de los días.</td></tr></tbody>';return}
+  const rows=rt.att.map(a=>({a,v:Object.fromEntries(cols.map(c=>[c,(a.segs.find(s=>s[0]===c)||[])[1]]))}));const bests=Object.fromEntries(cols.map(c=>[c,Math.min(...rows.map(o=>o.v[c]??1e9))]));
+  $('#r-split').innerHTML=`<thead><tr><th>Fecha</th>${cols.map((c,i)=>`<th class="n" title="${esc(segs.find(s=>s.id===c).name)}">Tramo ${i+1}</th>`).join('')}</tr></thead><tbody>`+rows.map(o=>`<tr${o.a.ride===sel?' class="me"':''}><td>${esc(fmtD(rides[o.a.ride].start))}</td>${cols.map(c=>`<td class="n${o.v[c]===bests[c]?' gold':''}">${o.v[c]?fmtT(o.v[c]):'–'}</td>`).join('')}</tr>`).join('')+'</tbody>'
+   +`<tfoot><tr><td colspan="${cols.length+1}" class="sm mut">${cols.map((c,i)=>`Tramo ${i+1}: ${esc(segs.find(s=>s.id===c).name)}`).join(' · ')}</td></tr></tfoot>`}
+function rGap(){const rt=D.routeById[cur.route],A=rt.att[+$('#r-a').value],B=rt.att[+$('#r-b').value];if(A===B){$('#r-gap').innerHTML='';$('#r-gapt').textContent='Elige dos días distintos.';return}
+  const res=gapChart($('#r-gap'),series(A,true),[{se:series(B,true),col:'#c9ab66',lab:fmtD(rides[B.ride].start)}]);
+  $('#r-gapt').textContent=`Línea por encima: el ${fmtD(rides[A.ride].start)} iba por delante. Al final, ${res[0].end>=0?'le saca':'pierde'} ${fmtT(res[0].end)}.`+(A.w&&B.w?` Viento medio: ${num(A.w.ws,0)} y ${num(B.w.ws,0)} km/h.`:'')}
+
+/* ---------- TRAMOS ---------- */
+function renderTList(){const q=$('#t-q').value.trim().toLowerCase(),mn=+$('#t-min').value;
+  $('#t-list').innerHTML=segs.filter(s=>s.att.length>=mn&&(!q||(s.name+' '+(s.hint||'')).toLowerCase().includes(q))).map(s=>`<button class="item${s.id===cur.seg?' on':''}" data-id="${esc(s.id)}"><b>${esc(s.name)}</b><span class="c">${s.att.length}</span><i>${num(s.L/1000,1)} km · ${s.gain} m · ${num(s.grade)} % · mejor ${fmtT(s.att[0].t)}${s.kind==='custom'?' · tuyo':''}</i>${s.hint?`<i>como en «${esc(s.hint)}»</i>`:''}</button>`).join('')||'<p class="mut" style="padding:10px">Ningún tramo con ese filtro.</p>'}
+function showTramo(id){const s=segs.find(x=>x.id===id)||segs[0];cur.seg=s.id;renderTList();
+  $('#t-name').textContent=s.name;$('#t-ren').value=s.name;$('#t-del').hidden=s.kind!=='custom';
+  $('#t-info').textContent=`${s.hint?'Como en «'+s.hint+'» · ':''}${num(s.L/1000,2)} km · +${s.gain} m · ${num(s.grade)} % de media · de ${s.ele[0]} a ${s.ele[1]} m · ${s.att.length} ${s.att.length==1?'intento':'intentos'}`;
+  const pts=attPts(s.att[0]),cv=$('#t-map'),x=ctxOf(cv),P=makeProj(cv,pts,60);heat(x,P);line(x,P,pts,'#c9ab66',5,true);dot(x,P,pts[0],'#16171b','#f2efe8',7);dot(x,P,pts.at(-1),'#c9ab66','#16171b',7);ctxOf($('#t-mapo'));
+  areaProfile($('#t-prof'),s.prof);
+  evoChart($('#t-evo'),s.att.map(a=>({date:rides[a.ride].start,t:a.t,mark:sRide&&a.ride===sRide.id})));
+  const lim=showAll?s.att.length:Math.min(25,s.att.length),best=s.att[0].t;$('#t-more').hidden=s.att.length<=25;$('#t-more').textContent=showAll?'Ver solo los 25 mejores':`Ver los ${s.att.length} intentos`;
+  $('#t-tab').innerHTML=`<thead><tr><th>#</th><th>Fecha</th><th class="n">Tiempo</th><th class="n">km/h</th><th class="n">VAM</th><th class="n">Pulso</th><th>Viento</th></tr></thead><tbody>`+s.att.slice(0,lim).map((a,i)=>`<tr class="click${sRide&&a.ride===sRide.id?' me':''}" data-ride="${esc(a.ride)}"><td>${i<3?`<span class="badge g">${i+1}</span>`:i+1}</td><td>${esc(fmtD(rides[a.ride].start))}</td><td class="n"><b class="num" style="font-size:18px">${fmtT(a.t)}</b>${i?` <span class="sm down">+${fmtT(a.t-best)}</span>`:''}</td><td class="n">${num(a.kmh,1)}</td><td class="n">${a.vam}</td><td class="n">${a.hr??'–'}</td><td>${windTxt(a.w,a)}</td></tr>`).join('')+'</tbody>';
+  const opts=s.att.map((a,i)=>`<option value="${i}">${esc(fmtD(rides[a.ride].start))} · ${fmtT(a.t)}</option>`).join('');$('#t-a').innerHTML=opts;$('#t-b').innerHTML=opts;
+  const si=sRide?s.att.findIndex(a=>a.ride===sRide.id):-1;$('#t-a').value=si>=0?si:0;$('#t-b').value=si===0||si<0?Math.min(1,s.att.length-1):0;tGap()}
+function tGap(){const s=segs.find(x=>x.id===cur.seg),A=s.att[+$('#t-a').value],B=s.att[+$('#t-b').value];if(!A||!B||A===B){$('#t-gap').innerHTML='';$('#t-gapt').textContent=s.att.length>1?'Elige dos intentos distintos.':'Solo hay un intento por ahora.';return}
+  const res=gapChart($('#t-gap'),series(A),[{se:series(B),col:'#c9ab66',lab:''}]);
+  $('#t-gapt').textContent=`Por encima: el ${fmtD(rides[A.ride].start)} iba por delante. Al final ${res[0].end>=0?'le saca':'pierde'} ${fmtT(res[0].end)}. Viento: ${headLab(headOf(A))} y ${headLab(headOf(B))}.`}
+
+/* ---------- HISTORIAL ---------- */
+function showHist(){const all=D.rides,y=new Date().getFullYear(),yr=all.filter(r=>+r.start.slice(0,4)===y);
+  const sum=(a,k)=>a.reduce((s,r)=>s+r[k],0);
+  $('#h-kpis').innerHTML=[[yr.length,`salidas en ${y}`],[num(sum(yr,'km'),0),`km en ${y}`],[num(sum(yr,'gain'),0)+' m',`desnivel en ${y}`],[all.length,'salidas con GPS'],[num(sum(all,'km'),0),'km en total'],[D.routes.filter(r=>r.att.length>1).length,'recorridos repetidos']].map(([v,l])=>`<div class="k"><b>${v}</b><span>${l}</span></div>`).join('');
+  const now=new Date(),months=[];for(let i=11;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1);months.push([d.getFullYear(),d.getMonth()])}
+  const km=months.map(([yy,mm])=>all.filter(r=>{const d=pd(r.start);return d.getFullYear()===yy&&d.getMonth()===mm}).reduce((s,r)=>s+r.km,0));const mx=Math.max(1,...km);
+  $('#h-bars').innerHTML=km.map((v,i)=>`<div class="${i===11?'cur':''}" style="height:${Math.max(2,v/mx*100)}%" title="${num(v,0)} km"></div>`).join('');
+  $('#h-blab').innerHTML=months.map(([yy,mm])=>`<span>${new Date(yy,mm,1).toLocaleDateString('es-ES',{month:'short'}).slice(0,3)}</span>`).join('');renderHList()}
+function renderHList(){const q=$('#h-q').value.trim().toLowerCase();const list=D.rides.filter(r=>!q||(r.name+' '+fmtD(r.start)).toLowerCase().includes(q));
+  $('#h-tab').innerHTML=`<thead><tr><th>Fecha</th><th>Nombre</th><th class="n">km</th><th class="n">Desnivel</th><th class="n">En movimiento</th><th class="n">Recorrido</th></tr></thead><tbody>`+list.slice(0,hLim).map(r=>{const rt=routeOf(r);
+    return`<tr class="click" data-ride="${esc(r.id)}"><td>${esc(fmtD(r.start))}</td><td>${esc(r.name)}</td><td class="n">${num(r.km,1)}</td><td class="n">${r.gain} m</td><td class="n">${fmtT(r.mov)}</td><td class="n">${rt&&rt.att.length>1?`<span class="badge g">×${rt.att.length}</span>`:'<span class="mut sm">único</span>'}</td></tr>`}).join('')+'</tbody>';
+  $('#h-more').hidden=list.length<=hLim}
+
+/* ---------- crear tramo ---------- */
+function dlgOpen(){$('#d-r').innerHTML=D.rides.slice(0,120).map(x=>`<option value="${esc(x.id)}">${esc(fmtD(x.start))} · ${esc(x.name)}</option>`).join('');$('#d-r').value=sRide.id;dlgRide();$('#dn').value='';$('#dlg').showModal()}
+function dlgRide(){const r=rides[$('#d-r').value],mx=r.trk.at(-1)[3];for(const e of['#d0','#d1']){$(e).max=mx;$(e).min=0}$('#d0').value=mx*.3;$('#d1').value=mx*.4;dlgUpd()}
+function dlgUpd(){const r=rides[$('#d-r').value];let a=+$('#d0').value,b=+$('#d1').value;if(b<a+.2){b=a+.2;$('#d1').value=b}
+  $('#d0v').textContent=num(a,2)+' km';$('#d1v').textContent=num(b,2)+' km';areaProfile($('#d-prof'),r.trk.filter((_,i)=>i%2==0).map(p=>[p[3],p[2]]),{hl:[a,b]});
+  const i0=r.trk.findIndex(p=>p[3]>=a),i1=r.trk.findIndex(p=>p[3]>=b);$('#dmsg').textContent=`${num(b-a,2)} km · ${r.trk[i1][2]-r.trk[i0][2]>=0?'+':''}${r.trk[i1][2]-r.trk[i0][2]} m`}
+function dlgSave(){const r=rides[$('#d-r').value],a=+$('#d0').value,b=+$('#d1').value,i0=r.trk.findIndex(p=>p[3]>=a),i1=r.trk.findIndex(p=>p[3]>=b);if(i0<0||i1<=i0)return;
+  const P=r.trk.slice(i0,i1+1),L=Math.round((P.at(-1)[3]-P[0][3])*1000),gain=P.at(-1)[2]-P[0][2];
+  const c={name:$('#dn').value.trim()||`Tramo ${num(L/1000,1)} km`,S:P[0].slice(0,2),E:P.at(-1).slice(0,2),L,gain,ele:[P[0][2],P.at(-1)[2]],prof:P.map(p=>[Math.round((p[3]-P[0][3])*100)/100,p[2]])};
+  const id='c'+Date.now().toString(36);save('custom',id,c);$('#dlg').close();buildSegs();cur.seg=id;go('tramos')}
+
+/* ---------- navegación ---------- */
+const VIEWS=['salida','ruta','tramos','historial'];
+function go(v){if(location.hash.slice(1)!==v)location.hash=v;else route()}
+function route(keep){let v=location.hash.slice(1);if(!VIEWS.includes(v))v='salida';
+  VIEWS.forEach(n=>{$('#v-'+n).hidden=n!==v});document.querySelectorAll('.nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v?'page':'false'));
+  if(v==='salida')showSalida(cur.ride);if(v==='ruta')showRuta(cur.route);if(v==='tramos')showTramo(cur.seg);if(v==='historial')showHist();if(keep!==true)scrollTo(0,0)}
+function initUI(){
+  $('#s-sel').innerHTML=D.rides.map(r=>`<option value="${esc(r.id)}">${esc(fmtD(r.start))} · ${esc(r.name)} · ${num(r.km,0)} km</option>`).join('');
+  document.querySelector('.nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.v)};
+  addEventListener('hashchange',()=>route());sRide=D.rides[0];
+  $('#s-sel').onchange=e=>showSalida(e.target.value);
+  $('#s-prev').onclick=()=>{const i=D.rides.findIndex(r=>r.id===cur.ride);if(i<D.rides.length-1)showSalida(D.rides[i+1].id)};
+  $('#s-next').onclick=()=>{const i=D.rides.findIndex(r=>r.id===cur.ride);if(i>0)showSalida(D.rides[i-1].id)};
+  const sp=$('#s-prof');const mv=e=>{if(!sPr)return;const b=sp.getBoundingClientRect(),x=(e.touches?e.touches[0].clientX:e.clientX)-b.left;const km=sPr.x0+(x-sPr.pl)/(sPr.W-sPr.pl-4)*(sPr.x1-sPr.x0);hoverAt(Math.max(sPr.x0,Math.min(sPr.x1,km)))};
+  sp.addEventListener('pointermove',mv);sp.addEventListener('pointerdown',mv);sp.addEventListener('touchmove',e=>{e.preventDefault();mv(e)},{passive:false});sp.addEventListener('pointerleave',()=>{ctxOf($('#s-mapo'));$('#s-tip').hidden=true});
+  $('#s-tr').onclick=e=>{const t=e.target.closest('[data-seg]');if(t){cur.seg=t.dataset.seg;go('tramos')}};
+  $('#r-sel').onchange=e=>showRuta(e.target.value);$('#r-a').onchange=rGap;$('#r-b').onchange=rGap;
+  $('#r-tab').onclick=e=>{const t=e.target.closest('[data-ride]');if(t){cur.ride=t.dataset.ride;go('salida')}};
+  $('#r-save').onclick=()=>{const v=$('#r-ren').value.trim();if(v){save('names',cur.route,v);showRuta(cur.route)}};
+  $('#t-q').oninput=renderTList;$('#t-min').onchange=renderTList;$('#t-list').onclick=e=>{const b=e.target.closest('.item');if(b){showAll=false;showTramo(b.dataset.id)}};
+  $('#t-a').onchange=tGap;$('#t-b').onchange=tGap;$('#t-more').onclick=()=>{showAll=!showAll;showTramo(cur.seg)};
+  $('#t-tab').onclick=e=>{const t=e.target.closest('[data-ride]');if(t){cur.ride=t.dataset.ride;go('salida')}};
+  $('#t-save').onclick=()=>{const v=$('#t-ren').value.trim();if(v){save('names',cur.seg,v);buildSegs();showTramo(cur.seg)}};
+  $('#t-del').onclick=()=>{save('custom',cur.seg,null);buildSegs();cur.seg=null;showTramo()};
+  $('#t-new').onclick=dlgOpen;$('#d-r').onchange=dlgRide;$('#d0').oninput=dlgUpd;$('#d1').oninput=dlgUpd;$('#dc').onclick=()=>$('#dlg').close();$('#ds').onclick=dlgSave;
+  $('#h-lock').onclick=()=>{try{localStorage.removeItem('jrciclo_k')}catch(e){}location.reload()};$('#h-q').oninput=()=>{hLim=40;renderHList()};$('#h-more').onclick=()=>{hLim+=60;renderHList()};$('#h-tab').onclick=e=>{const t=e.target.closest('[data-ride]');if(t){cur.ride=t.dataset.ride;go('salida')}};
+  let rt,lw=0;const ro=new ResizeObserver(es=>{const w=Math.round(es[0].contentRect.width);if(w===lw)return;const first=!lw;lw=w;if(first)return;clearTimeout(rt);rt=setTimeout(()=>route(true),150)});ro.observe(document.querySelector('main'));
+}
+load().catch(e=>{const l=$('#loading');if(l)l.textContent='No se han podido cargar los datos. Comprueba la conexión y vuelve a abrir la app.'});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body></html>
