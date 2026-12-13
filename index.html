@@ -167,6 +167,7 @@ dialog label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}dia
 <div style="display:flex;gap:10px;justify-content:end"><button id="dc">Cancelar</button><button class="pri" id="ds">Guardar y buscar intentos</button></div>
 </dialog>
 
+<script src="fflate.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -191,7 +192,7 @@ const KEYS='jrciclo_k';
 async function deriveKey(pin,salt){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveKey']);
   return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:210000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},true,['decrypt'])}
 async function openData(buf,key){const u=new Uint8Array(buf),iv=u.slice(20,32),ct=u.slice(32);const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv},key,ct);
-  const txt=await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream('gzip'))).text();return JSON.parse(txt)}
+  return JSON.parse(fflate.strFromU8(fflate.gunzipSync(new Uint8Array(plain))))}
 async function fetchBuf(){const r=await fetch('data.bin?v='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('datos '+r.status);const rd=r.body.getReader();const ch=[];let got=0;
   for(;;){const{done,value}=await rd.read();if(done)break;ch.push(value);got+=value.length;const l=$('#loading');if(l)l.textContent=`Cargando tus salidas… ${num(got/1048576,1)} MB`}
   return await new Blob(ch).arrayBuffer()}
@@ -200,8 +201,9 @@ async function load(){
   let raw=null;try{raw=localStorage.getItem(KEYS)}catch(e){}
   if(raw){try{const key=await crypto.subtle.importKey('raw',Uint8Array.from(atob(raw),c=>c.charCodeAt(0)),'AES-GCM',true,['decrypt']);D=await openData(buf,key)}catch(e){D=null}}
   if(!D){D=await new Promise(res=>{$('#gate').hidden=false;setTimeout(()=>$('#gpin').focus(),100);$('#gf').onsubmit=async ev=>{ev.preventDefault();$('#gerr').textContent='Comprobando…';
-    try{const key=await deriveKey($('#gpin').value.trim(),salt);const d=await openData(buf,key);const ex=new Uint8Array(await crypto.subtle.exportKey('raw',key));try{localStorage.setItem(KEYS,btoa(String.fromCharCode(...ex)))}catch(e){}$('#gate').hidden=true;res(d)}
-    catch(e){$('#gerr').textContent='PIN incorrecto';$('#gpin').value=''}}})}
+    let key,plain;try{key=await deriveKey($('#gpin').value.trim(),salt);plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(buf).slice(20,32)},key,new Uint8Array(buf).slice(32))}catch(e){$('#gerr').textContent='PIN incorrecto';$('#gpin').value='';return}
+    try{const d=JSON.parse(fflate.strFromU8(fflate.gunzipSync(new Uint8Array(plain))));const ex=new Uint8Array(await crypto.subtle.exportKey('raw',key));try{localStorage.setItem(KEYS,btoa(String.fromCharCode(...ex)))}catch(e){}$('#gate').hidden=true;res(d)}
+    catch(e){$('#gerr').textContent='Error al abrir los datos: '+(e&&e.message||e)}}})}
   const und=s=>{let v=0;return s.split(',').map(x=>v+=+x)};
   D.rides.forEach(x=>{const[a,b,c,t,mt]=x.z.split('|').map(und);x.trk=a.map((_,i)=>[a[i]/1e5,b[i]/1e5,c[i],i*D.step/1000,t[i],mt[i]]);delete x.z;rides[x.id]=x});
   D.routeById=Object.fromEntries(D.routes.map(r=>[r.id,r]));
