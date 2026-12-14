@@ -57,7 +57,16 @@ canvas{display:block;width:100%}
 .mapwrap{position:relative;border-radius:14px;overflow:hidden;background:#101114;aspect-ratio:4/3;max-height:560px}
 .mapwrap .gl{position:absolute;inset:0}
 .tmap{aspect-ratio:4/3;max-height:none}
-@media(max-width:820px){.tcard{padding-top:0}.tmap{aspect-ratio:auto;height:min(68vh,620px);margin:0 -16px 10px;border-radius:16px 16px 0 0}}
+.tover{position:absolute;left:10px;right:10px;bottom:10px;z-index:5;background:rgba(20,21,25,.9);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:3px;pointer-events:none}
+.tover b{font:700 18px/1.15 'Barlow Condensed',Barlow,system-ui,sans-serif;color:var(--ink)}.tover>span{font-size:12px;color:var(--mut)}.tover .legend{margin-top:4px}
+.mapwrap.big .tover{bottom:calc(10px + env(safe-area-inset-bottom))}
+@media(min-width:821px){.tover{display:none}}
+@media(max-width:820px){#v-tramos .thead{display:none}
+ .tcard{padding:0;border:0;background:none;margin:-18px -16px 0}
+ .tmap{aspect-ratio:auto;height:var(--fullh,70vh);border-radius:0;margin:0}
+ .tcard>svg,.tcard>.rename{margin-left:16px;margin-right:16px}.tcard>svg{margin-top:14px}
+ .mapwrap:not(.big) .maplibregl-ctrl-group{display:none}
+ .tmap .maplibregl-ctrl-bottom-right{bottom:auto;top:52px}}
 .legend i.slw{display:inline-block;width:14px!important;min-width:14px;max-width:14px;height:8px!important;flex:none!important;border-radius:3px;margin:0 4px 0 0;vertical-align:middle}#t-leg{flex-wrap:wrap;gap:4px 12px;font-size:12px}#t-leg span{white-space:nowrap}
 .mapwrap.big{position:fixed;inset:0;z-index:80;border-radius:0;max-height:none;aspect-ratio:auto}
 .mctl{position:absolute;left:10px;top:10px;z-index:5;display:flex;gap:6px;flex-wrap:wrap}
@@ -150,9 +159,9 @@ dialog label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}dia
 <!-- ============ TRAMOS ============ -->
 <section class="view" id="v-tramos" hidden>
 <div class="grid g2">
-<div><div class="head" style="margin-bottom:10px"><div><div class="eyebrow">Subidas que repites</div><h1 id="t-name"></h1></div></div>
-<p class="mut sm" id="t-info" style="margin:-6px 0 12px"></p>
-<div class="card tcard"><div class="mapwrap tmap" id="t-mapw"><div id="t-map" class="gl"></div></div><div class="legend" id="t-leg"></div><svg class="ch" id="t-prof" height="110" style="margin-top:8px"></svg>
+<div><div class="thead"><div class="head" style="margin-bottom:10px"><div><div class="eyebrow">Subidas que repites</div><h1 id="t-name"></h1></div></div>
+<p class="mut sm" id="t-info" style="margin:-6px 0 12px"></p></div>
+<div class="card tcard"><div class="mapwrap tmap" id="t-mapw"><div id="t-map" class="gl"></div><div class="tover" id="t-over"><b id="to-name"></b><span id="to-info"></span><div class="legend" id="t-leg"></div></div></div><svg class="ch" id="t-prof" height="110" style="margin-top:8px"></svg>
 <div class="rename"><input id="t-ren" aria-label="Nombre del tramo"><button id="t-save">Guardar nombre</button><button id="t-del" hidden>Borrar</button></div></div></div>
 <div class="card"><div style="display:flex;gap:8px;margin-bottom:10px"><input id="t-q" placeholder="Buscar tramo" aria-label="Buscar tramo" style="flex:1"><select id="t-min" aria-label="Intentos mínimos"><option value="1">Todos</option><option value="2" selected>2+</option><option value="10">10+</option><option value="50">50+</option></select></div>
 <div class="list" id="t-list"></div><button id="t-new" style="width:100%;margin-top:10px">+ Crear tramo</button></div>
@@ -162,7 +171,7 @@ dialog label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}dia
 <div class="grid"><div class="card"><div class="h3">Evolución</div><svg class="ch" id="t-evo" height="190"></svg></div>
 <div class="card"><div class="h3">Comparar dos intentos</div><div class="pick" style="margin:0 0 10px"><select id="t-a" aria-label="Intento A"></select><span class="mut">vs</span><select id="t-b" aria-label="Intento B"></select></div><svg class="ch" id="t-gap" height="180"></svg><p class="sm mut" id="t-gapt"></p></div></div>
 </div>
-<p class="sm mut" style="margin-top:14px">Viento: modelo ERA5 de Open-Meteo sobre cada tramo a la hora en que pasaste (las estaciones horarias de AEMET más cercanas están a 20–40 km). Pasa el dedo o el ratón por el viento para ver el detalle y la lectura de la estación.</p>
+<p class="sm mut" style="margin-top:14px">Versión 8 · Viento: modelo ERA5 de Open-Meteo sobre cada tramo a la hora en que pasaste (las estaciones horarias de AEMET más cercanas están a 20–40 km). Pasa el dedo o el ratón por el viento para ver el detalle y la lectura de la estación.</p>
 </section>
 
 <!-- ============ HISTORIAL ============ -->
@@ -263,6 +272,7 @@ const MLOC={'CooperativeGesturesHandler.MobileHelpText':'Usa dos dedos para move
 function gmap(id){if(MAPS[id])return MAPS[id];const el=document.getElementById(id),wrap=el.parentElement;
   const m=new maplibregl.Map({container:el,style:'https://tiles.openfreemap.org/styles/liberty',center:[-0.45,38.43],zoom:10,cooperativeGestures:true,locale:MLOC,attributionControl:{compact:true},maxPitch:75,fadeDuration:0});
   m.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'bottom-right');
+  const shut=()=>el.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');m.on('resize',shut);m.on('idle',()=>{if(!M.attOk){M.attOk=1;shut()}});
   const M={m,id,mk:[],base:'mapa',d3:false,ready:new Promise(res=>m.on('load',()=>{
     const L=m.getStyle().layers,firstSym=(L.find(l=>l.type==='symbol')||{}).id,firstRoad=(L.find(l=>/^(road|tunnel|bridge|highway)/.test(l.id))||{}).id||firstSym;
     m.addSource('dem',{type:'raster-dem',tiles:[DEM],encoding:'terrarium',tileSize:256,maxzoom:14,attribution:'Relieve: Mapzen/AWS Terrain Tiles'});
@@ -284,6 +294,8 @@ function gmap(id){if(MAPS[id])return MAPS[id];const el=document.getElementById(i
   m.on('click',()=>{if(!wrap.classList.contains('big'))setBig(M,true)});
   wrap.appendChild(c);wrap.appendChild(x);M.wrap=wrap;MAPS[id]=M;return M}
 let bigM=null;
+function fullH(){const h=document.querySelector('header'),n=document.querySelector('.nav');const v=innerHeight-(h?h.offsetHeight:0)-(innerWidth<=820&&n?n.offsetHeight:0);document.documentElement.style.setProperty('--fullh',Math.max(320,v)+'px')}
+addEventListener('resize',fullH);
 function setBig(M,big){const m=M.m,w=M.wrap;if(big===w.classList.contains('big'))return;
   if(big){M.sy=scrollY;bigM=M;history.pushState({mapa:1},'')}else{bigM=null}
   w.classList.toggle('big',big);document.body.classList.toggle('mapbig',big);
@@ -301,7 +313,7 @@ function clearMk(M){M.mk.forEach(x=>x.remove());M.mk=[]}
 function mk(M,ll,cls,html,bg){const e=document.createElement('div');e.className=cls;if(html!=null)e.textContent=html;if(bg)e.style.background=bg;const k=new maplibregl.Marker({element:e}).setLngLat(ll).addTo(M.m);M.mk.push(k);return k}
 function lineGeo(pts){return{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:pts.map(LL)}}}
 function ensureLayer(m,def){if(!m.getLayer(def.id))m.addLayer(def);else if(def.paint)for(const k in def.paint)m.setPaintProperty(def.id,k,def.paint[k])}
-function fit(M,pts){M.bb=bbox(pts);M.m.resize();M.m.fitBounds(M.bb,{padding:{top:56,bottom:36,left:30,right:30},duration:0,maxZoom:15})}
+function fit(M,pts){M.bb=bbox(pts);const go=()=>{M.m.resize();if(M.m.getContainer().clientHeight<50)return;M.m.fitBounds(M.bb,{padding:{top:64,bottom:M.padB||36,left:34,right:34},duration:0,maxZoom:15.5})};go();requestAnimationFrame(()=>requestAnimationFrame(go));setTimeout(go,250)}
 const C0=[86,96,110],C1=[201,171,102],C2=[255,241,201];
 const mix=(a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*t));
 const speedCol=t=>{t=Math.max(0,Math.min(1,t));const c=t<.5?mix(C0,C1,t*2):mix(C1,C2,(t-.5)*2);return`rgb(${c})`};
@@ -429,7 +441,7 @@ function renderTList(){const q=$('#t-q').value.trim().toLowerCase(),mn=+$('#t-mi
 function showTramo(id){const s=segs.find(x=>x.id===id)||segs[0];cur.seg=s.id;renderTList();
   $('#t-name').textContent=s.name;$('#t-ren').value=s.name;$('#t-del').hidden=s.kind!=='custom';
   $('#t-info').textContent=`${s.hint?'Como en «'+s.hint+'» · ':''}${num(s.L/1000,2)} km · +${s.gain} m · ${num(s.grade)} % de media · de ${s.ele[0]} a ${s.ele[1]} m · ${s.att.length} ${s.att.length==1?'intento':'intentos'}`;
-  const pts=attPts(s.att[0]);{const M=gmap('t-map'),full=rides[s.att[0].ride].trk;
+  const pts=attPts(s.att[0]);$('#to-name').textContent=s.name;$('#to-info').textContent=`${num(s.L/1000,2)} km · +${s.gain} m · ${num(s.grade)} % · ${s.att.length} ${s.att.length==1?'vez':'veces'} · mejor ${fmtT(s.att[0].t)}`;fullH();{const M=gmap('t-map'),full=rides[s.att[0].ride].trk;M.padB=innerWidth<=820?$('#t-over').offsetHeight+30:36;
     $('#t-leg').innerHTML='<span>Pendiente</span>'+SLOPES.map(([,c,l])=>`<span><i class="slw" style="background:${c}"></i>${l}</span>`).join('');
     M.ready.then(()=>{const m=M.m,n=pts.length,d0=pts[0][3],tot=(pts.at(-1)[3]-d0)||1,st=[];let lp=-1;
     for(let i=0;i<n;i++){const a=pts[Math.max(0,i-1)],b=pts[Math.min(n-1,i+1)],g=(b[2]-a[2])/(((b[3]-a[3])*1000)||1)*100,pr=(pts[i][3]-d0)/tot;if(pr<=lp)continue;lp=pr;st.push(pr,slopeCol(g))}
