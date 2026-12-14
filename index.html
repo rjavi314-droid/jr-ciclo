@@ -96,6 +96,13 @@ svg.ch{display:block;width:100%;overflow:visible}
 .item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 6px;min-height:58px;flex:none}
 .item:hover{background:var(--card2)}.item.on{background:var(--card2);box-shadow:inset 3px 0 var(--gold)}
 .item b{font-weight:600}.item i{font-style:normal;font-size:13px;color:var(--mut);grid-column:1}.item .c{grid-column:2;grid-row:1/span 2;align-self:center;font-family:"Barlow Condensed",Barlow,system-ui,sans-serif;font-size:24px;color:var(--gold)}
+.ctog{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 10px}
+.sg{display:flex;background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:3px}
+.sg button{border:0;background:none;color:var(--mut);font-weight:600;font-size:13px;padding:6px 10px;border-radius:999px;min-height:34px}.sg button.on{background:var(--gold);color:#141519}
+.ychips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.ychips button{border:1px solid var(--line);background:none;color:var(--mut);border-radius:999px;padding:6px 11px;font-weight:700;font-size:13px;display:flex;align-items:center;gap:6px;min-height:34px}
+.ychips button i{width:10px;height:10px;border-radius:50%;background:var(--c);opacity:.35}.ychips button.on{color:var(--ink);border-color:var(--c)}.ychips button.on i{opacity:1}
+.hcr{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mut);min-height:22px;margin-top:4px}.hcr b{color:var(--ink)}.hcr i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
 .duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
 .bc .t{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
 .bc .tot{font:700 22px/1.1 'Barlow Condensed',Barlow,system-ui,sans-serif;margin:2px 0 2px}.bc .rd{font-size:12px;color:var(--mut);min-height:16px;margin-bottom:6px}
@@ -180,7 +187,7 @@ dialog label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}dia
 <div class="grid"><div class="card"><div class="h3">Evolución</div><svg class="ch" id="t-evo" height="190"></svg></div>
 <div class="card"><div class="h3">Comparar dos intentos</div><div class="pick" style="margin:0 0 10px"><select id="t-a" aria-label="Intento A"></select><span class="mut">vs</span><select id="t-b" aria-label="Intento B"></select></div><svg class="ch" id="t-gap" height="180"></svg><p class="sm mut" id="t-gapt"></p></div></div>
 </div>
-<p class="sm mut" style="margin-top:14px">Versión 9 · Viento: modelo ERA5 de Open-Meteo sobre cada tramo a la hora en que pasaste (las estaciones horarias de AEMET más cercanas están a 20–40 km). Pasa el dedo o el ratón por el viento para ver el detalle y la lectura de la estación.</p>
+<p class="sm mut" style="margin-top:14px">Versión 10 · Viento: modelo ERA5 de Open-Meteo sobre cada tramo a la hora en que pasaste (las estaciones horarias de AEMET más cercanas están a 20–40 km). Pasa el dedo o el ratón por el viento para ver el detalle y la lectura de la estación.</p>
 </section>
 
 <!-- ============ HISTORIAL ============ -->
@@ -189,6 +196,11 @@ dialog label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}dia
 <div class="kpis" id="h-kpis"></div>
 <div class="card" style="margin-top:14px"><div class="h3">Últimos 12 meses</div><div class="duo"><div class="bc" id="h-mkm"></div><div class="bc" id="h-mgn"></div></div></div>
 <div class="card" style="margin-top:14px"><div class="h3">Por años</div><div class="duo"><div class="bc" id="h-ykm"></div><div class="bc" id="h-ygn"></div></div><p class="sm mut" id="h-ynote" style="margin:10px 0 0"></p></div>
+<div class="card" style="margin-top:14px"><div class="h3">Comparar años mes a mes</div>
+<div class="ctog"><div class="sg" id="hc-m"><button data-v="km" class="on">Km</button><button data-v="gn">Desnivel</button></div><div class="sg" id="hc-a"><button data-v="0" class="on">Por mes</button><button data-v="1">Acumulado</button></div></div>
+<div class="ychips" id="hc-y"></div>
+<div style="position:relative"><svg class="ch" id="hc-svg" height="240" style="touch-action:pan-y"></svg></div>
+<div class="hcr" id="hc-r"></div></div>
 <div class="card" style="margin-top:14px"><div style="display:flex;gap:8px;margin-bottom:8px"><input id="h-q" placeholder="Buscar por nombre o fecha" aria-label="Buscar salida" style="flex:1"></div>
 <div class="scroll"><table id="h-tab"></table></div><button id="h-more" style="margin-top:10px">Ver más</button></div>
 <p style="margin-top:18px"><button id="h-lock">Bloquear la app en este móvil</button></p>
@@ -484,7 +496,7 @@ function showHist(){const all=D.rides,y=new Date().getFullYear(),yr=all.filter(r
   barChart('#h-mkm',mI,'km','Kilómetros',' km',false,11);barChart('#h-mgn',mI,'gn','Desnivel +',' m',false,11,'gn');
   const y0=+all.reduce((a,r)=>r.start<a?r.start:a,'9999').slice(0,4),yI=[];
   for(let yy=y0;yy<=y;yy++){const rs=all.filter(r=>+r.start.slice(0,4)===yy);yI.push({lab:"'"+String(yy).slice(2),full:String(yy)+(yy===y?' (hasta hoy)':''),km:sum(rs,'km'),gn:sum(rs,'gain'),n:rs.length})}
-  barChart('#h-ykm',yI,'km','Kilómetros',' km',true,yI.length-1);barChart('#h-ygn',yI,'gn','Desnivel +',' m',true,yI.length-1,'gn');
+  drawHC();barChart('#h-ykm',yI,'km','Kilómetros',' km',true,yI.length-1);barChart('#h-ygn',yI,'gn','Desnivel +',' m',true,yI.length-1,'gn');
   const doy=Math.floor((now-new Date(y,0,1))/864e5),md=now.toISOString().slice(5,10),prev=all.filter(r=>+r.start.slice(0,4)===y-1&&r.start.slice(5,10)<=md);
   $('#h-ynote').innerHTML=`${y} va con <b>${num(yI.at(-1).km,0)} km</b> y <b>${num(yI.at(-1).gn,0)} m</b> de desnivel. A estas alturas de ${y-1} llevabas ${num(sum(prev,'km'),0)} km y ${num(sum(prev,'gain'),0)} m.`+(y0<2021?'':'');
   renderHList()}
@@ -496,6 +508,33 @@ function barChart(sel,items,k,title,unit,vals,cur,cls){const el=$(sel),mx=Math.m
    +`<div class="bb">${items.map((x,i)=>`<button data-i="${i}" class="${i===cur?'cur':''}" style="height:${Math.max(1.5,x[k]/mx*(vals?84:100))}%" aria-label="${esc(x.full)}">${vals?`<i>${sh(x[k])}</i>`:''}</button>`).join('')}</div>`
    +`<div class="bl">${items.map(x=>`<span>${esc(x.lab)}</span>`).join('')}</div>`;
   el.querySelector('.bb').onclick=e=>{const b=e.target.closest('button');if(!b)return;el.querySelectorAll('.bb button').forEach(x=>x.classList.toggle('sel',x===b));el.querySelector('.rd').innerHTML=rd(+b.dataset.i)}}
+const YC=['#6ea8fe','#f2994a','#7cc46a','#c084fc','#e5484d','#5fd4c4','#9aa4b2','#f472b6'];
+let HC=null;
+function hcInit(){const all=D.rides,ny=new Date().getFullYear(),y0=+all.reduce((a,r)=>r.start<a?r.start:a,'9999').slice(0,4);
+  const data={};for(let y=y0;y<=ny;y++)data[y]={km:Array(12).fill(0),gn:Array(12).fill(0)};
+  all.forEach(r=>{const y=+r.start.slice(0,4),m=+r.start.slice(5,7)-1;data[y].km[m]+=r.km;data[y].gn[m]+=r.gain});
+  const years=Object.keys(data).map(Number),col={};years.forEach((y,i)=>col[y]=y===ny?'#c9ab66':YC[(ny-1-y)%YC.length]);
+  HC={data,years,col,ny,nm:new Date().getMonth(),m:'km',acc:0,sel:new Set([ny,ny-1].filter(y=>data[y])),hi:null};
+  $('#hc-y').innerHTML=years.slice().reverse().map(y=>`<button data-y="${y}" style="--c:${col[y]}"><i></i>${y}</button>`).join('');
+  $('#hc-y').onclick=e=>{const b=e.target.closest('button');if(!b)return;const y=+b.dataset.y;HC.sel.has(y)?HC.sel.delete(y):HC.sel.add(y);drawHC()};
+  const sg=(id,k,cast)=>{$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;HC[k]=cast(b.dataset.v);$(id).querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));drawHC()}};
+  sg('#hc-m','m',String);sg('#hc-a','acc',Number);
+  const sv=$('#hc-svg'),mv=e=>{if(!HC.X)return;const b=sv.getBoundingClientRect(),x=(e.touches?e.touches[0].clientX:e.clientX)-b.left;HC.hi=Math.max(0,Math.min(11,Math.round((x-HC.pl)/HC.st)));drawHC(true)};
+  sv.addEventListener('pointerdown',mv);sv.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||e.buttons)mv(e)});}
+function drawHC(keep){if(!HC)hcInit();if(!keep)HC.hi=HC.hi??HC.nm;
+  $('#hc-y').querySelectorAll('button').forEach(b=>b.classList.toggle('on',HC.sel.has(+b.dataset.y)));
+  const sv=$('#hc-svg'),W=sv.clientWidth,H=+sv.getAttribute('height'),pl=44,pr=10,pt=12,pb=24,u=HC.m==='km'?' km':' m';
+  const ser=[...HC.sel].sort().map(y=>{let v=HC.data[y][HC.m].slice();if(HC.acc){let a=0;v=v.map(x=>a+=x)}const n=y===HC.ny?HC.nm+1:12;return{y,v:v.slice(0,n)}});
+  const mx=Math.max(1,...ser.flatMap(s=>s.v)),st=(W-pl-pr)/11,X=i=>pl+i*st,Y=v=>pt+(1-v/mx)*(H-pt-pb);Object.assign(HC,{X,pl,st});
+  const step=(()=>{const r=mx/4,p=10**Math.floor(Math.log10(r)),m=[1,2,2.5,5,10].find(k=>k*p>=r);return m*p})();
+  let g='';for(let v=0;v<=mx+1e-9;v+=step){g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${pl-6}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="var(--dim)">${v>=1000?num(v/1000,v%1000?1:0)+'k':num(v,0)}</text>`}
+  const ML='EFMAMJJASOND';for(let i=0;i<12;i++)g+=`<text x="${X(i)}" y="${H-6}" text-anchor="middle" font-size="11" fill="${i===HC.hi?'var(--ink)':'var(--dim)'}">${ML[i]}</text>`;
+  if(HC.hi!=null)g+=`<line x1="${X(HC.hi)}" x2="${X(HC.hi)}" y1="${pt}" y2="${H-pb}" stroke="var(--ink)" opacity=".35"/>`;
+  g+=ser.map(s=>{const c=HC.col[s.y],w=s.y===HC.ny?3:2.2;return`<path d="M${s.v.map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join('L')}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`
+    +s.v.map((v,i)=>`<circle cx="${X(i)}" cy="${Y(v)}" r="${i===HC.hi?5:2.6}" fill="${c}" ${i===HC.hi?'stroke="#141519" stroke-width="2"':''}/>`).join('')}).join('');
+  sv.innerHTML=g;
+  const mn=new Date(2020,HC.hi,1).toLocaleDateString('es-ES',{month:'long'});
+  $('#hc-r').innerHTML=ser.length?`<span style="width:100%">${HC.acc?'Hasta final de '+mn:mn[0].toUpperCase()+mn.slice(1)}:</span>`+ser.slice().sort((a,b)=>(b.v[HC.hi]??-1)-(a.v[HC.hi]??-1)).map(s=>`<span><i style="background:${HC.col[s.y]}"></i>${s.y} <b>${s.v[HC.hi]!=null?num(s.v[HC.hi],0)+u:'–'}</b></span>`).join(''):'<span>Elige uno o más años.</span>'}
 function renderHList(){const q=$('#h-q').value.trim().toLowerCase();const list=D.rides.filter(r=>!q||(r.name+' '+fmtD(r.start)).toLowerCase().includes(q));
   $('#h-tab').innerHTML=`<thead><tr><th>Fecha</th><th>Nombre</th><th class="n">km</th><th class="n">Desnivel</th><th class="n">En movimiento</th><th class="n">Recorrido</th></tr></thead><tbody>`+list.slice(0,hLim).map(r=>{const rt=routeOf(r);
     return`<tr class="click" data-ride="${esc(r.id)}"><td>${esc(fmtD(r.start))}</td><td>${esc(r.name)}</td><td class="n">${num(r.km,1)}</td><td class="n">${r.gain} m</td><td class="n">${fmtT(r.mov)}</td><td class="n">${rt&&rt.att.length>1?`<span class="badge g">×${rt.att.length}</span>`:'<span class="mut sm">único</span>'}</td></tr>`}).join('')+'</tbody>';
