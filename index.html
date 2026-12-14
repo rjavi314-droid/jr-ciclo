@@ -39,7 +39,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--card2)}tr.me td{backg
 .nav button{flex-direction:column;gap:3px;font-size:11px;padding:4px 2px;border-radius:12px;min-height:52px}.nav button[aria-current=page]{background:none;color:var(--gold)}
 body{padding-bottom:calc(80px + env(safe-area-inset-bottom))}.sync{margin-left:auto}}
 main{max-width:1180px;margin:0 auto;padding:18px 16px 40px}
-.view[hidden]{display:none}
+.view[hidden]{display:none!important}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
 .grid{display:grid;gap:14px}
 .g2{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}
@@ -88,7 +88,7 @@ dialog label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}dia
 <div class="sync" id="sync"></div>
 </div></header>
 
-<div id="gate" hidden style="position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px">
+<div id="gate" hidden style="position:fixed;inset:0;z-index:50;background:var(--bg);display:none;align-items:center;justify-content:center;padding:24px">
 <form id="gf" style="width:min(340px,100%);text-align:center"><img src="icon-192.png" width="88" height="88" alt="" style="border-radius:22px"><h1 style="font-size:26px;margin:18px 0 6px">JR Ciclo</h1><p class="mut" style="margin:0 0 18px">Introduce tu PIN para ver tus salidas</p>
 <input id="gpin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8" aria-label="PIN" style="width:100%;text-align:center;font-size:26px;letter-spacing:.4em;min-height:56px">
 <button class="pri" style="width:100%;margin-top:12px;min-height:52px">Entrar</button><p id="gerr" class="sm" style="color:var(--down);min-height:20px"></p></form></div>
@@ -200,9 +200,9 @@ async function load(){
   const buf=await fetchBuf();const salt=new Uint8Array(buf).slice(4,20);
   let raw=null;try{raw=localStorage.getItem(KEYS)}catch(e){}
   if(raw){try{const key=await crypto.subtle.importKey('raw',Uint8Array.from(atob(raw),c=>c.charCodeAt(0)),'AES-GCM',true,['decrypt']);D=await openData(buf,key)}catch(e){D=null}}
-  if(!D){D=await new Promise(res=>{$('#gate').hidden=false;setTimeout(()=>$('#gpin').focus(),100);$('#gf').onsubmit=async ev=>{ev.preventDefault();$('#gerr').textContent='Comprobando…';
+  if(!D){D=await new Promise(res=>{$('#gate').hidden=false;$('#gate').style.display='flex';setTimeout(()=>$('#gpin').focus(),100);$('#gf').onsubmit=async ev=>{ev.preventDefault();$('#gerr').textContent='Comprobando…';
     let key,plain;try{key=await deriveKey($('#gpin').value.trim(),salt);plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(buf).slice(20,32)},key,new Uint8Array(buf).slice(32))}catch(e){$('#gerr').textContent='PIN incorrecto';$('#gpin').value='';return}
-    try{const d=JSON.parse(fflate.strFromU8(fflate.gunzipSync(new Uint8Array(plain))));const ex=new Uint8Array(await crypto.subtle.exportKey('raw',key));try{localStorage.setItem(KEYS,btoa(String.fromCharCode(...ex)))}catch(e){}$('#gate').hidden=true;res(d)}
+    try{const d=JSON.parse(fflate.strFromU8(fflate.gunzipSync(new Uint8Array(plain))));const ex=new Uint8Array(await crypto.subtle.exportKey('raw',key));try{localStorage.setItem(KEYS,btoa(String.fromCharCode(...ex)))}catch(e){}$('#gate').hidden=true;$('#gate').style.display='none';res(d)}
     catch(e){$('#gerr').textContent='Error al abrir los datos: '+(e&&e.message||e)}}})}
   const und=s=>{let v=0;return s.split(',').map(x=>v+=+x)};
   D.rides.forEach(x=>{const[a,b,c,t,mt]=x.z.split('|').map(und);x.trk=a.map((_,i)=>[a[i]/1e5,b[i]/1e5,c[i],i*D.step/1000,t[i],mt[i]]);delete x.z;rides[x.id]=x});
