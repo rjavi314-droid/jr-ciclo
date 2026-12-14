@@ -96,6 +96,15 @@ svg.ch{display:block;width:100%;overflow:visible}
 .item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 6px;min-height:58px;flex:none}
 .item:hover{background:var(--card2)}.item.on{background:var(--card2);box-shadow:inset 3px 0 var(--gold)}
 .item b{font-weight:600}.item i{font-style:normal;font-size:13px;color:var(--mut);grid-column:1}.item .c{grid-column:2;grid-row:1/span 2;align-self:center;font-family:"Barlow Condensed",Barlow,system-ui,sans-serif;font-size:24px;color:var(--gold)}
+.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.bc .t{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.bc .tot{font:700 22px/1.1 'Barlow Condensed',Barlow,system-ui,sans-serif;margin:2px 0 2px}.bc .rd{font-size:12px;color:var(--mut);min-height:16px;margin-bottom:6px}
+.bc .bb{display:flex;align-items:flex-end;gap:3px;height:130px}
+.bc .bb button{flex:1;min-width:0;padding:0;border:0;border-radius:3px 3px 0 0;background:var(--slow);position:relative;cursor:pointer;min-height:2px}
+.bc.gn .bb button{background:#6d6450}.bc .bb button.cur{background:var(--gold)}.bc.gn .bb button.cur{background:#e0c48a}
+.bc .bb button.sel{outline:2px solid var(--ink);outline-offset:1px}
+.bc .bb button i{position:absolute;left:50%;transform:translateX(-50%);bottom:100%;margin-bottom:3px;font:600 10px/1 Barlow,system-ui,sans-serif;font-style:normal;color:var(--mut);white-space:nowrap}
+.bc .bl{display:flex;gap:3px;margin-top:5px}.bc .bl span{flex:1;min-width:0;text-align:center;font-size:10px;color:var(--dim);overflow:hidden}
 .bars{display:flex;align-items:flex-end;gap:4px;height:120px}.bars div{flex:1;background:var(--slow);border-radius:4px 4px 0 0;position:relative}.bars div.cur{background:var(--gold)}
 .blab{display:flex;gap:4px;font-size:11px;color:var(--dim)}.blab span{flex:1;text-align:center}
 .empty{padding:18px;border:1px dashed var(--line);border-radius:14px;color:var(--mut)}
@@ -171,14 +180,15 @@ dialog label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}dia
 <div class="grid"><div class="card"><div class="h3">Evolución</div><svg class="ch" id="t-evo" height="190"></svg></div>
 <div class="card"><div class="h3">Comparar dos intentos</div><div class="pick" style="margin:0 0 10px"><select id="t-a" aria-label="Intento A"></select><span class="mut">vs</span><select id="t-b" aria-label="Intento B"></select></div><svg class="ch" id="t-gap" height="180"></svg><p class="sm mut" id="t-gapt"></p></div></div>
 </div>
-<p class="sm mut" style="margin-top:14px">Versión 8 · Viento: modelo ERA5 de Open-Meteo sobre cada tramo a la hora en que pasaste (las estaciones horarias de AEMET más cercanas están a 20–40 km). Pasa el dedo o el ratón por el viento para ver el detalle y la lectura de la estación.</p>
+<p class="sm mut" style="margin-top:14px">Versión 9 · Viento: modelo ERA5 de Open-Meteo sobre cada tramo a la hora en que pasaste (las estaciones horarias de AEMET más cercanas están a 20–40 km). Pasa el dedo o el ratón por el viento para ver el detalle y la lectura de la estación.</p>
 </section>
 
 <!-- ============ HISTORIAL ============ -->
 <section class="view" id="v-historial" hidden>
 <div class="head"><div><div class="eyebrow">Todas tus salidas</div><h1>Historial</h1></div></div>
 <div class="kpis" id="h-kpis"></div>
-<div class="card" style="margin-top:14px"><div class="h3">Kilómetros por mes · últimos 12 meses</div><div class="bars" id="h-bars"></div><div class="blab" id="h-blab"></div></div>
+<div class="card" style="margin-top:14px"><div class="h3">Últimos 12 meses</div><div class="duo"><div class="bc" id="h-mkm"></div><div class="bc" id="h-mgn"></div></div></div>
+<div class="card" style="margin-top:14px"><div class="h3">Por años</div><div class="duo"><div class="bc" id="h-ykm"></div><div class="bc" id="h-ygn"></div></div><p class="sm mut" id="h-ynote" style="margin:10px 0 0"></p></div>
 <div class="card" style="margin-top:14px"><div style="display:flex;gap:8px;margin-bottom:8px"><input id="h-q" placeholder="Buscar por nombre o fecha" aria-label="Buscar salida" style="flex:1"></div>
 <div class="scroll"><table id="h-tab"></table></div><button id="h-more" style="margin-top:10px">Ver más</button></div>
 <p style="margin-top:18px"><button id="h-lock">Bloquear la app en este móvil</button></p>
@@ -468,9 +478,24 @@ function showHist(){const all=D.rides,y=new Date().getFullYear(),yr=all.filter(r
   const sum=(a,k)=>a.reduce((s,r)=>s+r[k],0);
   $('#h-kpis').innerHTML=[[yr.length,`salidas en ${y}`],[num(sum(yr,'km'),0),`km en ${y}`],[num(sum(yr,'gain'),0)+' m',`desnivel en ${y}`],[all.length,'salidas con GPS'],[num(sum(all,'km'),0),'km en total'],[D.routes.filter(r=>r.att.length>1).length,'recorridos repetidos']].map(([v,l])=>`<div class="k"><b>${v}</b><span>${l}</span></div>`).join('');
   const now=new Date(),months=[];for(let i=11;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1);months.push([d.getFullYear(),d.getMonth()])}
-  const km=months.map(([yy,mm])=>all.filter(r=>{const d=pd(r.start);return d.getFullYear()===yy&&d.getMonth()===mm}).reduce((s,r)=>s+r.km,0));const mx=Math.max(1,...km);
-  $('#h-bars').innerHTML=km.map((v,i)=>`<div class="${i===11?'cur':''}" style="height:${Math.max(2,v/mx*100)}%" title="${num(v,0)} km"></div>`).join('');
-  $('#h-blab').innerHTML=months.map(([yy,mm])=>`<span>${new Date(yy,mm,1).toLocaleDateString('es-ES',{month:'short'}).slice(0,3)}</span>`).join('');renderHList()}
+  const inM=([yy,mm])=>all.filter(r=>{const d=pd(r.start);return d.getFullYear()===yy&&d.getMonth()===mm});
+  const mlab=([yy,mm],long)=>new Date(yy,mm,1).toLocaleDateString('es-ES',long?{month:'long',year:'numeric'}:{month:'short'}).replace('.','');
+  const mI=months.map(m=>{const rs=inM(m);return{lab:mlab(m).slice(0,1).toUpperCase(),full:mlab(m,true),km:sum(rs,'km'),gn:sum(rs,'gain'),n:rs.length}});
+  barChart('#h-mkm',mI,'km','Kilómetros',' km',false,11);barChart('#h-mgn',mI,'gn','Desnivel +',' m',false,11,'gn');
+  const y0=+all.reduce((a,r)=>r.start<a?r.start:a,'9999').slice(0,4),yI=[];
+  for(let yy=y0;yy<=y;yy++){const rs=all.filter(r=>+r.start.slice(0,4)===yy);yI.push({lab:"'"+String(yy).slice(2),full:String(yy)+(yy===y?' (hasta hoy)':''),km:sum(rs,'km'),gn:sum(rs,'gain'),n:rs.length})}
+  barChart('#h-ykm',yI,'km','Kilómetros',' km',true,yI.length-1);barChart('#h-ygn',yI,'gn','Desnivel +',' m',true,yI.length-1,'gn');
+  const doy=Math.floor((now-new Date(y,0,1))/864e5),md=now.toISOString().slice(5,10),prev=all.filter(r=>+r.start.slice(0,4)===y-1&&r.start.slice(5,10)<=md);
+  $('#h-ynote').innerHTML=`${y} va con <b>${num(yI.at(-1).km,0)} km</b> y <b>${num(yI.at(-1).gn,0)} m</b> de desnivel. A estas alturas de ${y-1} llevabas ${num(sum(prev,'km'),0)} km y ${num(sum(prev,'gain'),0)} m.`+(y0<2021?'':'');
+  renderHList()}
+function barChart(sel,items,k,title,unit,vals,cur,cls){const el=$(sel),mx=Math.max(1,...items.map(x=>x[k])),tot=items.reduce((a,x)=>a+x[k],0);
+  el.className='bc'+(cls?' '+cls:'');
+  const rd=i=>{const x=items[i];return`${x.full}: <b>${num(x[k],0)}${unit}</b> · ${x.n} ${x.n==1?'salida':'salidas'}`};
+  const sh=v=>v>=10000?num(v/1000,0)+'k':v>=1000?num(v/1000,1)+'k':num(v,0);
+  el.innerHTML=`<div class="t">${title}</div><div class="tot">${num(tot,0)}${unit}</div><div class="rd">${rd(cur)}</div>`
+   +`<div class="bb">${items.map((x,i)=>`<button data-i="${i}" class="${i===cur?'cur':''}" style="height:${Math.max(1.5,x[k]/mx*(vals?84:100))}%" aria-label="${esc(x.full)}">${vals?`<i>${sh(x[k])}</i>`:''}</button>`).join('')}</div>`
+   +`<div class="bl">${items.map(x=>`<span>${esc(x.lab)}</span>`).join('')}</div>`;
+  el.querySelector('.bb').onclick=e=>{const b=e.target.closest('button');if(!b)return;el.querySelectorAll('.bb button').forEach(x=>x.classList.toggle('sel',x===b));el.querySelector('.rd').innerHTML=rd(+b.dataset.i)}}
 function renderHList(){const q=$('#h-q').value.trim().toLowerCase();const list=D.rides.filter(r=>!q||(r.name+' '+fmtD(r.start)).toLowerCase().includes(q));
   $('#h-tab').innerHTML=`<thead><tr><th>Fecha</th><th>Nombre</th><th class="n">km</th><th class="n">Desnivel</th><th class="n">En movimiento</th><th class="n">Recorrido</th></tr></thead><tbody>`+list.slice(0,hLim).map(r=>{const rt=routeOf(r);
     return`<tr class="click" data-ride="${esc(r.id)}"><td>${esc(fmtD(r.start))}</td><td>${esc(r.name)}</td><td class="n">${num(r.km,1)}</td><td class="n">${r.gain} m</td><td class="n">${fmtT(r.mov)}</td><td class="n">${rt&&rt.att.length>1?`<span class="badge g">×${rt.att.length}</span>`:'<span class="mut sm">único</span>'}</td></tr>`}).join('')+'</tbody>';
