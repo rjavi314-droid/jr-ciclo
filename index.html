@@ -103,6 +103,8 @@ svg.ch{display:block;width:100%;overflow:visible}
 .ychips button{border:1px solid var(--line);background:none;color:var(--mut);border-radius:999px;padding:6px 11px;font-weight:700;font-size:13px;display:flex;align-items:center;gap:6px;min-height:34px}
 .ychips button i{width:10px;height:10px;border-radius:50%;background:var(--c);opacity:.35}.ychips button.on{color:var(--ink);border-color:var(--c)}.ychips button.on i{opacity:1}
 .hcr{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mut);min-height:22px;margin-top:4px}.hcr b{color:var(--ink)}.hcr i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.gapr{font-size:13px;color:var(--mut);min-height:38px;margin-top:6px;line-height:1.45}.gapr b{color:var(--ink)}
+.pin.pa{background:#6ea8fe;width:18px;height:18px}.pin.pb{background:#c9ab66;width:18px;height:18px}
 .duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
 .bc .t{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
 .bc .tot{font:700 22px/1.1 'Barlow Condensed',Barlow,system-ui,sans-serif;margin:2px 0 2px}.bc .rd{font-size:12px;color:var(--mut);min-height:16px;margin-bottom:6px}
@@ -167,7 +169,7 @@ dialog label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}dia
 </div>
 <div class="card" style="margin-top:14px"><div class="h3">Clasificación</div><div class="scroll"><table id="r-tab"></table></div></div>
 <div class="grid g2" style="margin-top:14px">
-<div class="card"><div class="h3">Comparar dos días</div><div class="pick" style="margin:0 0 10px"><select id="r-a" aria-label="Día A"></select><span class="mut">vs</span><select id="r-b" aria-label="Día B"></select></div><svg class="ch" id="r-gap" height="200"></svg><p class="sm mut" id="r-gapt"></p></div>
+<div class="card"><div class="h3">Comparar dos días</div><div class="pick" style="margin:0 0 10px"><select id="r-a" aria-label="Día A"></select><span class="mut">vs</span><select id="r-b" aria-label="Día B"></select></div><svg class="ch" id="r-gap" height="200" style="touch-action:pan-y;cursor:crosshair"></svg><div class="gapr" id="r-gapr">Desliza el dedo por la gráfica para ver en el mapa por dónde ibas.</div><div class="mapwrap" id="r-cmapw" style="aspect-ratio:4/3;margin-top:10px"><div id="r-cmap" class="gl"></div></div><div class="legend"><span style="display:inline-block;width:22px;height:4px;border-radius:2px;background:#6ea8fe"></span><span id="r-la"></span><span style="display:inline-block;width:22px;height:4px;border-radius:2px;background:#c9ab66;margin-left:12px"></span><span id="r-lb"></span></div><p class="sm mut" id="r-gapt"></p></div>
 <div class="card"><div class="h3">Tramos dentro de la ruta</div><div class="scroll"><table id="r-split"></table></div></div>
 </div>
 </section>
@@ -187,7 +189,7 @@ dialog label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}dia
 <div class="grid"><div class="card"><div class="h3">Evolución</div><svg class="ch" id="t-evo" height="190"></svg></div>
 <div class="card"><div class="h3">Comparar dos intentos</div><div class="pick" style="margin:0 0 10px"><select id="t-a" aria-label="Intento A"></select><span class="mut">vs</span><select id="t-b" aria-label="Intento B"></select></div><svg class="ch" id="t-gap" height="180"></svg><p class="sm mut" id="t-gapt"></p></div></div>
 </div>
-<p class="sm mut" style="margin-top:14px">Versión 10 · Viento: modelo ERA5 de Open-Meteo sobre cada tramo a la hora en que pasaste (las estaciones horarias de AEMET más cercanas están a 20–40 km). Pasa el dedo o el ratón por el viento para ver el detalle y la lectura de la estación.</p>
+<p class="sm mut" style="margin-top:14px">Versión 11 · Viento: modelo ERA5 de Open-Meteo sobre cada tramo a la hora en que pasaste (las estaciones horarias de AEMET más cercanas están a 20–40 km). Pasa el dedo o el ratón por el viento para ver el detalle y la lectura de la estación.</p>
 </section>
 
 <!-- ============ HISTORIAL ============ -->
@@ -372,6 +374,7 @@ function gapChart(svg,base,others){/* others:[{se,col,lab}] ; y = otro - base (p
    +`<text x="${pl+4}" y="14" font-size="11" fill="var(--up)">vas por delante</text><text x="${pl+4}" y="${H-pb-4}" font-size="11" fill="var(--down)">vas por detrás</text>`
    +`<text x="${W-8}" y="${H-4}" font-size="11" fill="var(--dim)" text-anchor="end">${num(L,1)} km</text>`
    +lines.map(l=>`<path d="M${l.p.map(q=>X(q[0]).toFixed(1)+','+Y(q[1]).toFixed(1)).join('L')}" fill="none" stroke="${l.col}" stroke-width="2.2"/>`).join('');
+  svg._g={X,Y,L,pl,W,H,pb,lines};
   return lines.map(l=>({lab:l.lab,end:l.p.at(-1)[1]}))}
 
 /* ---------- SALIDA ---------- */
@@ -453,10 +456,30 @@ function showRuta(id){const reps=D.routes.filter(r=>r.att.length>1);let rt=D.rou
   const rows=rt.att.map(a=>({a,v:Object.fromEntries(cols.map(c=>[c,(a.segs.find(s=>s[0]===c)||[])[1]]))}));const bests=Object.fromEntries(cols.map(c=>[c,Math.min(...rows.map(o=>o.v[c]??1e9))]));
   $('#r-split').innerHTML=`<thead><tr><th>Fecha</th>${cols.map((c,i)=>`<th class="n" title="${esc(segs.find(s=>s.id===c).name)}">Tramo ${i+1}</th>`).join('')}</tr></thead><tbody>`+rows.map(o=>`<tr${o.a.ride===sel?' class="me"':''}><td>${esc(fmtD(rides[o.a.ride].start))}</td>${cols.map(c=>`<td class="n${o.v[c]===bests[c]?' gold':''}">${o.v[c]?fmtT(o.v[c]):'–'}</td>`).join('')}</tr>`).join('')+'</tbody>'
    +`<tfoot><tr><td colspan="${cols.length+1}" class="sm mut">${cols.map((c,i)=>`Tramo ${i+1}: ${esc(segs.find(s=>s.id===c).name)}`).join(' · ')}</td></tr></tfoot>`}
+let RG=null;
 function rGap(){const rt=D.routeById[cur.route],A=rt.att[+$('#r-a').value],B=rt.att[+$('#r-b').value];if(A===B){$('#r-gap').innerHTML='';$('#r-gapt').textContent='Elige dos días distintos.';return}
-  const res=gapChart($('#r-gap'),series(A,true),[{se:series(B,true),col:'#c9ab66',lab:fmtD(rides[B.ride].start)}]);
-  $('#r-gapt').textContent=`Línea por encima: el ${fmtD(rides[A.ride].start)} iba por delante. Al final, ${res[0].end>=0?'le saca':'pierde'} ${fmtT(res[0].end)}.`+(A.w&&B.w?` Viento medio: ${num(A.w.ws,0)} y ${num(B.w.ws,0)} km/h.`:'')}
-
+  const seA=series(A,true),seB=series(B,true),la=fmtD(rides[A.ride].start),lb=fmtD(rides[B.ride].start);
+  const res=gapChart($('#r-gap'),seA,[{se:seB,col:'#c9ab66',lab:lb}]);
+  $('#r-gapt').textContent=`Línea por encima: el ${la} iba por delante. Al final, ${res[0].end>=0?'le saca':'pierde'} ${fmtT(res[0].end)}.`+(A.w&&B.w?` Viento medio: ${num(A.w.ws,0)} y ${num(B.w.ws,0)} km/h.`:'');
+  $('#r-la').textContent=la;$('#r-lb').textContent=lb;$('#r-gapr').innerHTML='Desliza el dedo por la gráfica para ver en el mapa por dónde ibas.';
+  const tA=rides[A.ride].trk,tB=rides[B.ride].trk;RG={seA,seB,tA,tB,la,lb};
+  const M=gmap('r-cmap');M.ready.then(()=>{const m=M.m;
+    setSrc(m,'ca',lineGeo(tA));setSrc(m,'cb',lineGeo(tB));
+    ensureLayer(m,{id:'ca-case',type:'line',source:'ca',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#141519','line-width':8,'line-opacity':.8}});
+    ensureLayer(m,{id:'ca',type:'line',source:'ca',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#6ea8fe','line-width':4.5}});
+    ensureLayer(m,{id:'cb',type:'line',source:'cb',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#c9ab66','line-width':2.2}});
+    clearMk(M);mk(M,LL(tA[0]),'pin',null,'#f2efe8');
+    const mkH=c=>{const k=mk(M,LL(tA[0]),'pin '+c);k.getElement().style.display='none';return k};M.pa=mkH('pa');M.pb=mkH('pb');fit(M,tA)})}
+function posAt(trk,d){const i=Math.max(0,Math.min(trk.length-1,trk.findIndex(q=>q[3]>=d)));return i<0?trk.at(-1):trk[i]}
+function distAtTime(se,t){for(let i=1;i<se.length;i++)if(se[i][1]>=t){const a=se[i-1],b=se[i];return a[0]+(b[0]-a[0])*((t-a[1])/((b[1]-a[1])||1))}return se.at(-1)[0]}
+function rGapMove(e){const sv=$('#r-gap'),g=sv._g;if(!g||!RG)return;const b=sv.getBoundingClientRect(),x=Math.max(g.pl,Math.min(g.W-8,e.clientX-b.left)),d=(x-g.pl)/(g.W-g.pl-8)*g.L;
+  const ta=at(RG.seA,d),tb=at(RG.seB,d),gap=tb-ta,y=g.Y(gap);
+  let c=sv.querySelector('#gcur');if(!c){c=document.createElementNS('http://www.w3.org/2000/svg','g');c.id='gcur';sv.appendChild(c)}
+  c.innerHTML=`<line x1="${x}" x2="${x}" y1="4" y2="${g.H-g.pb}" stroke="var(--ink)" opacity=".45"/><circle cx="${x}" cy="${y}" r="5.5" fill="#c9ab66" stroke="#141519" stroke-width="2"/>`;
+  const dB=distAtTime(RG.seB,ta),diffKm=d-dB;
+  $('#r-gapr').innerHTML=`<b>km ${num(d,1)}</b> · ${esc(RG.la)}: <b>${fmtT(ta)}</b> · ${esc(RG.lb)}: <b>${fmtT(tb)}</b> → el ${esc(RG.la)} ${gap>=0?'va <b style="color:var(--up)">'+fmtT(gap)+' por delante':'va <b style="color:var(--down)">'+fmtT(-gap)+' por detrás'}</b>`
+    +`<br><span class="sm">En ese mismo momento, el ${esc(RG.lb)} iba ${Math.abs(diffKm)<.05?'a la par':(Math.abs(diffKm)>=1?num(Math.abs(diffKm),1)+' km':num(Math.abs(diffKm)*1000,0)+' m')+(diffKm>0?' más atrás':' más adelante')}.</span>`;
+  const M=MAPS['r-cmap'];if(M&&M.pa){M.pa.setLngLat(LL(posAt(RG.tA,d)));M.pb.setLngLat(LL(posAt(RG.tB,dB)));M.pa.getElement().style.display='';M.pb.getElement().style.display=''}}
 /* ---------- TRAMOS ---------- */
 function renderTList(){const q=$('#t-q').value.trim().toLowerCase(),mn=+$('#t-min').value;
   $('#t-list').innerHTML=segs.filter(s=>s.att.length>=mn&&(!q||(s.name+' '+(s.hint||'')).toLowerCase().includes(q))).map(s=>`<button class="item${s.id===cur.seg?' on':''}" data-id="${esc(s.id)}"><b>${esc(s.name)}</b><span class="c">${s.att.length}</span><i>${num(s.L/1000,1)} km · ${s.gain} m · ${num(s.grade)} % · mejor ${fmtT(s.att[0].t)}${s.kind==='custom'?' · tuyo':''}</i>${s.hint?`<i>como en «${esc(s.hint)}»</i>`:''}</button>`).join('')||'<p class="mut" style="padding:10px">Ningún tramo con ese filtro.</p>'}
@@ -561,6 +584,7 @@ function initUI(){
   $('#s-sel').innerHTML=D.rides.map(r=>`<option value="${esc(r.id)}">${esc(fmtD(r.start))} · ${esc(r.name)} · ${num(r.km,0)} km</option>`).join('');
   document.querySelector('.nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.v)};
   {const nv=document.querySelector('.nav'),hd=nv.parentElement,mq=matchMedia('(max-width:820px)'),pl=()=>{if(mq.matches){if(nv.parentElement!==document.body)document.body.appendChild(nv)}else if(nv.parentElement!==hd)hd.appendChild(nv)};pl();mq.addEventListener?.('change',pl)}
+  {const sv=$('#r-gap');sv.addEventListener('pointerdown',rGapMove);sv.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||e.buttons||e.pressure>0)rGapMove(e)})}
   addEventListener('hashchange',()=>route());sRide=D.rides[0];
   $('#s-sel').onchange=e=>showSalida(e.target.value);
   $('#s-prev').onclick=()=>{const i=D.rides.findIndex(r=>r.id===cur.ride);if(i<D.rides.length-1)showSalida(D.rides[i+1].id)};
